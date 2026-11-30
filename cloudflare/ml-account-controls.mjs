@@ -12,7 +12,13 @@ export function createAccountControls({ env, fetchImpl, now = Date.now }) {
  async function policy(id) {
   if (!allowed.has(String(id))) throw failure('ACCOUNT_FORBIDDEN','Esta empresa não está liberada para o painel.');
   const row = await read(id);
-  return { sellerId:String(id), epoch:row?.data_epoch ?? 0, enabled:row?.enabled !== 0, purgedAt:row?.purged_at ?? null };
+  let purgedAt = row?.purged_at ?? null, adsPurgedAt = null;
+  if (purgedAt?.startsWith('{')) {
+   let saved; try { saved = JSON.parse(purgedAt); } catch { throw failure('INVALID_POLICY','A política de dados da empresa é inválida.',503); }
+   purgedAt = saved.imported ?? null; adsPurgedAt = saved.ads ?? null;
+   if ([purgedAt, adsPurgedAt].some(value => value !== null && !Number.isFinite(Date.parse(value)))) throw failure('INVALID_POLICY','A política de dados da empresa é inválida.',503);
+  }
+  return { sellerId:String(id), epoch:row?.data_epoch ?? 0, enabled:row?.enabled !== 0, purgedAt, adsPurgedAt };
  }
  async function beforeCall(id) {
   if (!id) return; // Troca inicial do código OAuth ainda não identifica o vendedor.

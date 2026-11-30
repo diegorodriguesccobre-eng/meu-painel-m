@@ -23,7 +23,17 @@
   // Custos, margens, taxas configuradas, kits e conciliações manuais pertencem à empresa.
   return result;
  }
- const rules = { TTL, fresh, unavailable, sanitize, purge: data => sanitize(data, null, true) };
+ function sanitizeAds(data, cutoffValue, sellerId) {
+  const result = copy(data), cutoff = Date.parse(cutoffValue);
+  if (!Number.isFinite(cutoff)) throw Error('Data de limpeza de Ads inválida.');
+  const keep = (row, field) => String(row?.sellerId) !== String(sellerId) || Number.isFinite(Date.parse(row?.[field])) && Date.parse(row[field]) > cutoff;
+  for (const product of result.products ?? []) if (product.mlAds && !keep(product.mlAds, 'fetchedAt')) delete product.mlAds;
+  for (const field of ['adsReports', 'adsAccounts']) result[field] = (result[field] ?? []).filter(row => keep(row, 'fetchedAt'));
+  for (const field of ['adsHistory', 'adsAccount']) if (result[field] && !keep(result[field], 'fetchedAt')) delete result[field];
+  result.adsReconciliations = (result.adsReconciliations ?? []).filter(row => keep(row, 'savedAt'));
+  return result;
+ }
+ const rules = { TTL, fresh, unavailable, sanitize, sanitizeAds, purge: data => sanitize(data, null, true) };
  globalThis.ConduzMlDataRules = rules;
  if (typeof module !== 'undefined' && module.exports) module.exports = rules;
 })();

@@ -1,5 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const fixtures=require('./support/ml-import-fixtures.cjs'),clone=x=>JSON.parse(JSON.stringify(x));
+const adsFixtures=require('./support/ads-fixtures.cjs');
 function app(){
  let time=Date.parse(fixtures.stamp),synced=true;const nodes=new Map(),storage=new Map(),sessions=new Map(),calls=[],saved=[],timers=[];
  const get=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',open:false,disabled:false,classList:{toggle(){}},showModal(){this.open=true;},close(){this.open=false;}});return nodes.get(id);};
@@ -21,6 +22,23 @@ test('não disputa uma revisão aberta nem faz consulta antes do Retry-After com
 test('política de encerramento limpa cache, base de sincronização e cópia anterior sem alterar custos ou outra empresa',()=>{
  const a=app(),before=a.data();a.storage.set('margem.painel.v1.account.123',JSON.stringify(before));a.storage.set('margem.painel.v1.account.456','OUTRA EMPRESA');a.storage.set('conduz.catalog.sync.v1.123',JSON.stringify({revision:1,base:before}));a.storage.set('conduz.catalog.before-sharing.123',JSON.stringify({data:before}));
  a.api.acceptPolicy({sellerId:'123',epoch:1,enabled:false,purgedAt:'2026-11-26T12:00:00Z'});assert.equal(a.data().products[0].mercadoLivre,undefined);assert.equal(a.data().products[0].cost,10);assert.equal(JSON.parse(a.storage.get('conduz.catalog.sync.v1.123')).base.products[0].mercadoLivre,undefined);assert.equal(JSON.parse(a.storage.get('conduz.catalog.before-sharing.123')).data.products[0].mercadoLivre,undefined);assert.equal(a.storage.get('margem.painel.v1.account.456'),'OUTRA EMPRESA');assert.equal(a.api.epoch(123),1);
+});
+test('limpeza de Ads remove cópias antigas e mantém vínculos e dados de outra empresa',()=>{
+ const a=app(),before=a.data();before.adsReports=[adsFixtures.report(),adsFixtures.report({sellerId:456})];before.adsAccounts=[adsFixtures.account(),adsFixtures.account({sellerId:456})];before.adsReconciliations=[adsFixtures.reconciliation(),adsFixtures.reconciliation(adsFixtures.report({sellerId:456}).items[0].periods[0])];
+ a.c.seedAds=before;a.run('state=seedAds');a.storage.set('margem.painel.v1.account.123',JSON.stringify(before));a.storage.set('margem.painel.v1.account.456','OUTRA EMPRESA');a.storage.set('conduz.catalog.sync.v1.123',JSON.stringify({revision:1,base:before}));
+ a.api.acceptPolicy({sellerId:'123',epoch:0,enabled:true,purgedAt:null,adsPurgedAt:'2026-11-26T14:00:00Z'});
+ assert.deepEqual(a.data().adsReports.map(r=>r.sellerId),[456]);assert.deepEqual(a.data().adsAccounts.map(r=>r.sellerId),[456]);assert.deepEqual(a.data().adsReconciliations.map(r=>r.sellerId),[456]);
+ assert.deepEqual(a.data().products[0].mercadoLivre,before.products[0].mercadoLivre);assert.equal(a.data().products[0].cost,before.products[0].cost);
+ assert.deepEqual(JSON.parse(a.storage.get('conduz.catalog.sync.v1.123')).base.adsReports.map(r=>r.sellerId),[456]);assert.equal(a.storage.get('margem.painel.v1.account.456'),'OUTRA EMPRESA');
+});
+test('revisão de Ads só remove após confirmação e mantém a conta conectada',async()=>{
+ const a=app(),before=a.data();let connected=0;
+ a.c.ConduzCatalog.connect=async()=>{connected++;};
+ a.c.fetch=async(url,options)=>{a.calls.push({url,options});return options.method==='POST'?Response.json({dataPolicy:{sellerId:'123',epoch:0,enabled:true,purgedAt:null,adsPurgedAt:'2026-11-26T14:00:00Z'}}):Response.json({revision:1,counts:{products:2,kits:2,pending:0,reports:1,manualReconciliations:2}});};
+ await a.get('ads-clean-open').onclick();assert.equal(a.get('ads-clean-dialog').open,true);assert.equal(a.calls.filter(c=>c.options?.method==='POST').length,0);
+ a.get('ads-clean-confirmation').value='REMOVER ADS';await a.get('ads-clean-form').onsubmit({preventDefault(){}});
+ const request=a.calls.find(c=>c.options?.method==='POST');assert.equal(JSON.parse(request.options.body).action,'purge-ads');assert.equal(JSON.parse(request.options.body).revision,1);
+ assert.equal(connected,1);assert.equal(a.run('mlConnection.connected'),true);assert.deepEqual(a.data().products[0].mercadoLivre,before.products[0].mercadoLivre);
 });
 test('abrir e cancelar revisão não removem dados, confirmação envia conta, geração e revisão do catálogo',async()=>{
  const a=app(),before=a.data();await a.get('ml-retention-open').onclick();assert.equal(a.get('ml-retention-dialog').open,true);assert.deepEqual(a.data(),before);assert.equal(a.calls.filter(c=>c.options?.method==='POST').length,0);a.get('ml-retention-cancel').onclick();assert.deepEqual(a.data(),before);

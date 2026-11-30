@@ -5,14 +5,18 @@
  if(!rules||typeof document==='undefined'||!ui('ml-data-status'))return;
  const policies=new Map(),waits=new Map();let owner=null,busy=false,generation=0,timer=null,expiryTimer=null,nextRefresh=0,lastCheck=0,review=null;
  const account=()=>mlConnection.account?.id;
- const editing=()=>['product-dialog','restore-dialog','import-dialog','ads-reconcile-dialog','cloud-review-dialog','ml-retention-dialog'].some(id=>ui(id)?.open)||globalThis.ConduzMlImport?.isReviewOpen()||kitEditing||kitItems.size||currentPricesBusy||mlAdsBusy||adsUi.busy||adsHistoryUi.busy;
+ const editing=()=>['product-dialog','restore-dialog','import-dialog','ads-reconcile-dialog','cloud-review-dialog','ml-retention-dialog','ads-clean-dialog'].some(id=>ui(id)?.open)||globalThis.ConduzMlImport?.isReviewOpen()||kitEditing||kitItems.size||currentPricesBusy||mlAdsBusy||adsUi.busy||adsHistoryUi.busy;
  const policyFor=id=>policies.get(String(id));
- function sanitizeLocal(data,id=activeCatalogAccount){const p=policyFor(id);return p?.purgedAt?(p.enabled?rules.sanitize(data,p.purgedAt):rules.purge(data)):data;}
+ function sanitizeLocal(data,id=activeCatalogAccount){
+  const p=policyFor(id);let result=p?.purgedAt?(p.enabled?rules.sanitize(data,p.purgedAt):rules.purge(data)):data;
+  if(p?.adsPurgedAt)result=rules.sanitizeAds(result,p.adsPurgedAt,p.sellerId);
+  return result;
+ }
  function acceptPolicy(p){
-  if(!p||!/^\d+$/.test(p.sellerId)||!Number.isSafeInteger(p.epoch)||p.epoch<0||typeof p.enabled!=='boolean'||p.purgedAt!==null&&!Number.isFinite(Date.parse(p.purgedAt)))throw Error('A política de dados da conta é inválida.');
+  if(!p||!/^\d+$/.test(p.sellerId)||!Number.isSafeInteger(p.epoch)||p.epoch<0||typeof p.enabled!=='boolean'||p.purgedAt!==null&&!Number.isFinite(Date.parse(p.purgedAt))||p.adsPurgedAt!=null&&!Number.isFinite(Date.parse(p.adsPurgedAt)))throw Error('A política de dados da conta é inválida.');
   policies.set(p.sellerId,p);
-  if(!p.purgedAt)return;
-  const clean=data=>p.enabled?rules.sanitize(data,p.purgedAt):rules.purge(data);
+  if(!p.purgedAt&&!p.adsPurgedAt)return;
+  const clean=data=>sanitizeLocal(data,p.sellerId);
   try{
    const key=accountCatalogKey(p.sellerId),raw=localStorage.getItem(key);
    if(raw){const data=JSON.parse(raw);if(validState(data))localStorage.setItem(key,JSON.stringify(clean(data)));}
@@ -74,6 +78,19 @@
   finally{ui('ml-retention-save').disabled=false;}
  };
  ui('ml-retention-cancel').onclick=ui('ml-retention-close').onclick=()=>{review=null;ui('ml-retention-dialog').close();};
+ ui('ads-clean-open').onclick=async()=>{
+  if(busy||editing()){toast('Conclua a edição ou consulta em andamento antes de limpar os dados de Ads.');return;}
+  try{await ConduzCatalog.sync();if(!ConduzCatalog.isSynced(account()))throw Error('Aguarde a sincronização do catálogo antes de continuar.');const result=await retentionRequest('GET');review={...result,account:account()};const c=result.counts;ui('ads-clean-summary').textContent='Conta: '+mlConnection.account.nickname+' · '+c.reports+' relatório(s) e '+c.manualReconciliations+' conciliação(ões). Os dados de Ads salvos serão removidos para a empresa.';ui('ads-clean-confirmation').value='';ui('ads-clean-error').textContent='';ui('ads-clean-dialog').showModal();}
+  catch(error){toast(error.message);}
+ };
+ ui('ads-clean-form').onsubmit=async e=>{
+  e.preventDefault();if(!review||review.account!==account())return;
+  ui('ads-clean-save').disabled=true;
+  try{await retentionRequest('POST',{action:'purge-ads',confirmation:ui('ads-clean-confirmation').value,revision:review.revision});ui('ads-clean-dialog').close();review=null;await ConduzCatalog.connect(mlConnection);render();toast('Dados de Ads removidos. A conta continua conectada.');}
+  catch(error){ui('ads-clean-error').textContent=error.message;}
+  finally{ui('ads-clean-save').disabled=false;}
+ };
+ ui('ads-clean-cancel').onclick=ui('ads-clean-close').onclick=()=>{review=null;ui('ads-clean-dialog').close();};
  globalThis.ConduzMlPolicy={acceptPolicy,sanitizeLocal,noteError,checkWait,epoch:id=>policyFor(id)?.epoch??0,isRefreshing:()=>busy,catalogReady(id){if(owner!==id){generation++;owner=id;nextRefresh=0;lastCheck=Date.now();}scheduleExpiry();queue();},disconnected(){generation++;owner=null;busy=false;clearTimeout(timer);clearTimeout(expiryTimer);timer=null;},refresh};
  globalThis.addEventListener?.('focus',heartbeat);globalThis.addEventListener?.('online',()=>{nextRefresh=0;heartbeat();});
  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)heartbeat();});globalThis.setInterval?.(heartbeat,60000);

@@ -171,6 +171,19 @@ export function createCatalogHandler({ env, now = Date.now, accountControl = nul
        if(request.method==='GET')return json({revision:loaded?.head.revision??0,dataPolicy:policy,counts:{products:loaded?.data.products.length??0,kits:loaded?.data.kits.length??0,pending:loaded?.data.pendingProducts?.length??0,reports:loaded?.data.adsReports?.length??0,manualReconciliations:loaded?.data.adsReconciliations?.length??0}});
        if(!request.headers.get('content-type')?.startsWith('application/json'))return json({message:'Envie dados JSON.'},415);
        const raw=await readBody(request);if(raw.length>2048)return json({message:'Confirmação inválida.'},400);const input=JSON.parse(raw);
+       if(input.action==='purge-ads'){
+        if(input.confirmation!=='REMOVER ADS')return json({message:'Digite REMOVER ADS para confirmar.'},400);
+        if(!loaded)return json({message:'Não há catálogo compartilhado para limpar.'},400);
+        if(input.revision!==loaded.head.revision)return json({error:'VERSION_CONFLICT',message:'O catálogo mudou. Abra a revisão novamente; nada foi removido.'},409);
+        const stamp=new Date(now()).toISOString(),data=rules.sanitizeAds(loaded.data,stamp,sellerId),nextRevision=loaded.head.revision+1,mutationId=crypto.randomUUID();
+        validateCatalog(data,sellerId);
+        const guard='EXISTS (SELECT 1 FROM catalog_heads WHERE seller_id=? AND revision=? AND mutation_id=?)';
+        const policyData=JSON.stringify({imported:policy.purgedAt,ads:stamp});
+        const extra=[db.prepare(`INSERT INTO ml_account_controls (seller_id,purged_at) SELECT ?,? WHERE ${guard} ON CONFLICT(seller_id) DO UPDATE SET purged_at=excluded.purged_at`).bind(sellerId,policyData,sellerId,nextRevision,mutationId),db.prepare(`DELETE FROM catalog_chunks WHERE seller_id=? AND revision<? AND ${guard}`).bind(sellerId,nextRevision,sellerId,nextRevision,mutationId)];
+        const saved=await saveCatalog(db,{data,sellerId,revision:loaded.head.revision,mutationId,now,extra});
+        if(!saved)return json({error:'VERSION_CONFLICT',message:'Outro funcionário salvou uma alteração. Revise novamente; nada foi removido.'},409);
+        return json({...saved,data,dataPolicy:{...policy,adsPurgedAt:stamp}});
+       }
        if(input.action!=='purge-imported'||input.confirmation!=='REMOVER IMPORTADOS')return json({message:'Revise os efeitos e digite REMOVER IMPORTADOS para confirmar.'},400);
        if(!loaded)return json({message:'Não há catálogo compartilhado para limpar. Use Sair para desconectar.'},400);
        if(input.revision!==loaded.head.revision)return json({error:'VERSION_CONFLICT',message:'O catálogo mudou. Abra a revisão novamente antes de encerrar a integração.'},409);
@@ -204,6 +217,7 @@ export function createCatalogHandler({ env, now = Date.now, accountControl = nul
       if (!Number.isSafeInteger(body?.revision) || body.revision < 0 || !/^[a-f0-9-]{36}$/.test(body.mutationId ?? '')) fail('Versão de gravação inválida.');
       validateCatalog(body.data, sellerId);
       if(policy?.purgedAt)body.data=rules.sanitize(body.data,policy.purgedAt);
+      if(policy?.adsPurgedAt)body.data=rules.sanitizeAds(body.data,policy.adsPurgedAt,sellerId);
       const content = JSON.stringify(body.data), digest = createHash('sha256').update(content).digest('hex');
       const previous = await db.prepare(HEAD).bind(sellerId).first();
       if (previous?.revision && body.schemaVersion !== 4) {

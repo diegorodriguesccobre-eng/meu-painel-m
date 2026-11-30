@@ -4,6 +4,7 @@ const {DatabaseSync}=require('node:sqlite');
 const {createCipheriv,randomBytes,randomUUID}=require('node:crypto');
 const fs=require('node:fs');
 const fixtures=require('./support/ml-import-fixtures.cjs');
+const adsFixtures=require('./support/ads-fixtures.cjs');
 const load=Promise.all([import('../cloudflare/app.mjs'),import('../cloudflare/ml-account-controls.mjs')]);
 const origin='https://painel.example',start=Date.parse('2026-11-26T14:00:00Z');
 function setup(t){
@@ -51,6 +52,21 @@ test('revisar não remove dados e confirmação exige origem, texto, conta e rev
  const preview=await (await worker.fetch(a.request('/api/catalog/lifecycle'),a.env)).json();assert.equal(preview.counts.products,2);assert.equal(preview.counts.pending,1);
  for(const input of [{action:'purge-imported',confirmation:'',revision:1},{action:'purge-imported',confirmation:'REMOVER IMPORTADOS',revision:0}])assert.ok((await worker.fetch(a.request('/api/catalog/lifecycle','POST',input),a.env)).status>=400);
  assert.deepEqual((await (await worker.fetch(a.request(),a.env)).json()).data,data);
+});
+test('limpeza de Ads mantém a sessão e impede que cópias antigas restaurem relatórios',async t=>{
+ const a=setup(t),[{createWorker}]=await load,worker=createWorker({fetchImpl:a.fetch,now:()=>a.time}),data=catalog();
+ data.adsReports=[adsFixtures.report()];data.adsAccounts=[adsFixtures.account()];data.adsReconciliations=[adsFixtures.reconciliation()];
+ assert.equal((await worker.fetch(a.request('/api/catalog','PUT',body(data)),a.env)).status,200);
+ assert.equal((await worker.fetch(a.request('/api/catalog/lifecycle','POST',{action:'purge-ads',confirmation:'',revision:1}),a.env)).status,400);
+ assert.equal((await worker.fetch(a.request('/api/catalog/lifecycle','POST',{action:'purge-ads',confirmation:'REMOVER ADS',revision:0}),a.env)).status,409);
+ const result=await worker.fetch(a.request('/api/catalog/lifecycle','POST',{action:'purge-ads',confirmation:'REMOVER ADS',revision:1}),a.env);assert.equal(result.status,200);
+ const saved=await result.json();assert.equal(saved.data.adsReports.length,0);assert.equal(saved.data.adsAccounts.length,0);assert.equal(saved.data.adsReconciliations.length,0);
+ assert.deepEqual(saved.data.products.map(p=>p.mercadoLivre),data.products.map(p=>p.mercadoLivre));assert.deepEqual(saved.data.pendingProducts,data.pendingProducts);
+ assert.equal(saved.dataPolicy.enabled,true);assert.equal(saved.dataPolicy.epoch,0);assert.equal((await worker.fetch(a.request('/api/ml/status'),a.env)).status,200);
+ assert.deepEqual(a.sql.prepare('SELECT DISTINCT revision FROM catalog_chunks').all().map(r=>r.revision),[2]);
+ assert.equal((await worker.fetch(a.request('/api/catalog','PUT',body(data,2)),a.env)).status,200);
+ const check=await (await worker.fetch(a.request('/api/catalog'),a.env)).json();assert.equal(check.data.adsReports.length,0);assert.equal(check.data.adsAccounts.length,0);assert.equal(check.data.adsReconciliations.length,0);
+ assert.deepEqual(check.data.pendingProducts,data.pendingProducts);assert.deepEqual(check.data.products.map(p=>p.mercadoLivre),data.products.map(p=>p.mercadoLivre));
 });
 test('encerrar remove somente importados, preserva custos e conciliações, elimina versão anterior e bloqueia sessões antigas',async t=>{
  const a=setup(t),[{createWorker},{createAccountControls}]=await load,worker=createWorker({fetchImpl:a.fetch,now:()=>a.time}),data=catalog();
