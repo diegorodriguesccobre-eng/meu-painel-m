@@ -21,11 +21,13 @@ function fixture(t) {
   fs.mkdirSync(path.join(temp, 'shared'));
   fs.writeFileSync(path.join(temp,'shared/ml-data-rules.js'),'globalThis.rules = true;');
   fs.writeFileSync(path.join(temp,'src/ml-data-policy.js'),'globalThis.policy = true;');
-  fs.writeFileSync(path.join(temp, 'src/index.html'), '<html><style>/* __PANEL_STYLES__ */</style><body><script>/* __ML_DATA_RULES__ */\n/* __PANEL_SCRIPT__ */\n/* __ACCESS_SCRIPT__ */\n/* __ML_IMPORT_SCRIPT__ */\n/* __PENDING_COSTS_SCRIPT__ */\n/* __CATALOG_SCRIPT__ */\n/* __ML_DATA_POLICY__ */</script></body></html>');
+  fs.writeFileSync(path.join(temp, 'src/index.html'), '<html><style>/* __PANEL_STYLES__ */</style><body><script>/* __ML_DATA_RULES__ */\n/* __PANEL_SCRIPT__ */\n/* __ACCESS_SCRIPT__ */\n/* __ML_IMPORT_SCRIPT__ */\n/* __XLSX_SCRIPT__ */\n/* __PENDING_COSTS_SCRIPT__ */\n/* __CATALOG_SCRIPT__ */\n/* __ML_DATA_POLICY__ */</script></body></html>');
   fs.writeFileSync(path.join(temp, 'src/styles.css'), 'body { color: #abcdef; }');
   fs.writeFileSync(path.join(temp, 'src/app.js'), 'globalThis.value = "$& precificação";');
   fs.writeFileSync(path.join(temp, 'src/panel-access.js'), 'globalThis.access = true;');
   fs.writeFileSync(path.join(temp, 'src/ml-catalog-import.js'), 'globalThis.importReview = true;');
+  fs.mkdirSync(path.join(temp, 'src/vendor'));
+  fs.writeFileSync(path.join(temp, 'src/vendor/xlsx.full.min.js'), 'globalThis.XLSX = {};');
   fs.writeFileSync(path.join(temp, 'src/pending-costs.js'), 'globalThis.pendingCosts = true;');
   fs.writeFileSync(path.join(temp, 'src/catalog-sync.js'), 'globalThis.sharing = true;');
   for (const filename of ['favicon.svg', 'favicon.png']) {
@@ -40,7 +42,7 @@ test('HTML final incorpora integralmente os fontes e abre sem arquivos externos 
   const html = compilePage();
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const styles = html.match(/<style>([\s\S]*?)<\/style>/)[1];
-  assert.equal(script, ['../shared/ml-data-rules.js','app.js','panel-access.js','ml-catalog-import.js','pending-costs.js','catalog-sync.js','ml-data-policy.js'].map(file=>fs.readFileSync(path.join(root,'src',file),'utf8')).join('\n'));
+  assert.equal(script, ['../shared/ml-data-rules.js','app.js','panel-access.js','ml-catalog-import.js','vendor/xlsx.full.min.js','pending-costs.js','catalog-sync.js','ml-data-policy.js'].map(file=>fs.readFileSync(path.join(root,'src',file),'utf8')).join('\n'));
   assert.equal(styles, compileStyles());
   assert.doesNotMatch(styles, /@import\b/);
   assert.doesNotMatch(html, /<script\b[^>]*\bsrc\s*=/i);

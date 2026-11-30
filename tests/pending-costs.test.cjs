@@ -10,7 +10,7 @@ const clone = x => JSON.parse(JSON.stringify(x));
 function app(ui = false, request = fixtures.requests().request) {
  const nodes = new Map(), saved = [];
  const get = id => { if (!nodes.has(id)) nodes.set(id, { value:'', textContent:'', innerHTML:'', disabled:false, open:false, showModal(){this.open=true;}, close(){this.open=false;} }); return nodes.get(id); };
- const c = vm.createContext({ URL, mlRequest:request, render(){}, toast(){}, refreshRegisteredAds(){c.refreshed=(c.refreshed??0)+1;}, persist(){if(c.failStorage)return false;saved.push(clone(vm.runInContext('state',c)));return true;} });
+ const c = vm.createContext({ URL, XLSX:require('../src/vendor/xlsx.full.min.js'), mlRequest:request, render(){}, toast(){}, refreshRegisteredAds(){c.refreshed=(c.refreshed??0)+1;}, persist(){if(c.failStorage)return false;saved.push(clone(vm.runInContext('state',c)));return true;} });
  vm.runInContext(core+'\n'+helpers+'\nlet state='+JSON.stringify(fixtures.data())+';let mlConnection={connected:true,account:{id:123,nickname:"FICTÍCIA"}},currentPricesBusy=false,mlAdsBusy=false,adsUi={busy:false},adsHistoryUi={busy:false};',c);
  vm.runInContext(fs.readFileSync('src/ml-catalog-import.js','utf8'),c);
  if(ui)c.document={getElementById:get};
@@ -21,6 +21,18 @@ function app(ui = false, request = fixtures.requests().request) {
  return {api:c.ConduzPendingCosts,c,get,saved,run,seed,upload,data:()=>clone(run('state'))};
 }
 const csv='sku;custo\nSKU-MLB9000000001;12,50\nSKU-MLB9000000002;23,40';
+test('planilha XLS da Olist reconhece SKU e custo e sinaliza fórmulas e duplicatas',()=>{
+ const a=app(), XLSX=a.c.XLSX, book=XLSX.utils.book_new();
+ const sheet=XLSX.utils.aoa_to_sheet([['Código (SKU)','Descrição','Preço de custo'],['001-Ab','Produto',12.5],['OUTRO','Item',0],['REP','Um',9],['REP','Dois',9],['FORMULA','Item',20]]);
+ sheet.C6={t:'n',v:20,f:'10+10'};
+ XLSX.utils.book_append_sheet(book,sheet,'Produtos');
+ const bytes=XLSX.write(book,{bookType:'xls',type:'array'});
+ const rows=a.api.parseCostsWorkbook(bytes);
+ assert.equal(rows[0].sku,'001-Ab'); assert.equal(rows[0].cost,12.5); assert.equal(rows[0].problem,'');
+ assert.ok(rows[1].problem); assert.match(rows[2].problem,/repetido/); assert.match(rows[3].problem,/repetido/);
+ const formulaRows=a.api.parseCostsWorkbook(XLSX.write(book,{bookType:'xlsx',type:'array'}));
+ assert.ok(formulaRows[4].problem);
+});
 const inspect=(a,data,text=csv,request=fixtures.requests().request)=>a.api.inspectCosts({data,csvRows:a.api.parseCostsCSV(text),sellerId:123,request});
 function existingRequests() {
  const loader=fixtures.requests();return {calls:loader.calls,request:async(action,options)=>{const r=await loader.request(action,options);if(action==='item'&&options.query.id==='MLB1234567890')r.item.skus=['EXISTENTE'];return r;}};
@@ -119,7 +131,7 @@ test('falha de frete, cotação incompatível, SKU alterado e anúncio sem preç
 
 test('revisão de atualização mostra custo atual e novo, começa sem seleção e salva somente após confirmar',async()=>{
  const loader=existingRequests(),a=app(true,loader.request),before=clone(a.seed(0));a.get('pending-costs-open').onclick();await a.upload('sku;custo\nEXISTENTE;12,50');
- assert.match(a.get('pending-costs-rows').innerHTML,/Custo atual/);assert.match(a.get('pending-costs-rows').innerHTML,/Novo custo \(CSV\)/);assert.match(a.get('pending-costs-status').textContent,/1 atualização/);assert.equal(a.get('pending-costs-save').disabled,true);assert.equal(a.saved.length,0);assert.deepEqual(a.data(),before);
+ assert.match(a.get('pending-costs-rows').innerHTML,/Custo atual/);assert.match(a.get('pending-costs-rows').innerHTML,/Novo custo no arquivo/);assert.match(a.get('pending-costs-status').textContent,/1 atualização/);assert.equal(a.get('pending-costs-save').disabled,true);assert.equal(a.saved.length,0);assert.deepEqual(a.data(),before);
  a.get('pending-costs-select').onclick();a.get('pending-costs-save').onclick();assert.equal(a.saved.length,1);assert.equal(a.data().products.length,2);assert.equal(a.data().products[0].cost,12.5);assert.equal(a.data().products[0].margin,before.products[0].margin);assert.equal(a.api.isOpen(),false);assert.equal(a.c.refreshed,1);
 });
 

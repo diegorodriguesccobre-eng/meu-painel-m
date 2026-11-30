@@ -29,6 +29,33 @@
   for (const row of rows) if (seen.get(row.sku) > 1) row.problem = 'SKU repetido no CSV. Mantenha uma única linha para esse código; nenhum dos custos repetidos será aplicado.';
   return rows;
  }
+ function parseCostsWorkbook(buffer) {
+  const workbook = XLSX.read(buffer, { type: 'array', cellFormula: true });
+  const name = workbook.SheetNames.includes('Produtos') ? 'Produtos' : workbook.SheetNames.length === 1 ? workbook.SheetNames[0] : null;
+  if (!name) throw Error('Escolha uma planilha com a aba Produtos ou uma única aba.');
+  const sheet = workbook.Sheets[name], range = XLSX.utils.decode_range(sheet['!ref'] || 'A1');
+  if (range.e.r - range.s.r > 5000 || range.e.c - range.s.c > 500) throw Error('A planilha deve ter até 5.000 linhas de produtos e 500 colunas.');
+  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, raw: true, defval: '', blankrows: true });
+  const headers = (rows[0] || []).map(value => normalizeHeader(String(value)));
+  const locate = (aliases, label) => {
+   const found = headers.flatMap((value, index) => aliases.includes(value) ? [index] : []);
+   if (found.length !== 1) throw Error('Informe uma única coluna ' + label + ' no cabeçalho.');
+   return found[0];
+  };
+  const skuColumn = locate(['sku', 'codigo', 'codigo (sku)'], 'SKU');
+  const costColumn = locate(['custo', 'custo (r$)', 'preco custo', 'preco de custo', 'preco custo (r$)'], 'custo');
+  const csv = ['sku;custo'];
+  for (let index = 1; index < rows.length; index++) {
+   const skuCell = sheet[XLSX.utils.encode_cell({ r: range.s.r + index, c: range.s.c + skuColumn })];
+   const costCell = sheet[XLSX.utils.encode_cell({ r: range.s.r + index, c: range.s.c + costColumn })];
+   let sku = skuCell?.t === 'n' ? skuCell.w || String(skuCell.v) : String(skuCell?.v ?? '');
+   let cost = String(costCell?.v ?? '');
+   if (skuCell?.f || /[\r\n]/.test(sku)) sku = '';
+   if (costCell?.f || /[\r\n]/.test(cost)) cost = '';
+   csv.push([sku, cost].map(value => '"' + value.replace(/"/g, '""') + '"').join(';'));
+  }
+  return parseCostsCSV(csv.join('\n'));
+ }
  function matchCosts(data, csvRows, sellerId) {
   const rows = [];
   for (const csv of csvRows) {
@@ -126,7 +153,7 @@
   if (next.products.length > 5000 || !validState(next) || [...catalogOwners(next)].some(id => id !== String(sellerId))) throw Error('O catálogo atingiu um limite ou contém dados incompatíveis. Nada foi salvo.');
   return next;
  }
- const api = { parseCostsCSV, matchCosts, inspectCosts, applyCosts };
+ const api = { parseCostsCSV, parseCostsWorkbook, matchCosts, inspectCosts, applyCosts };
  globalThis.ConduzPendingCosts = api;
  if (typeof document === 'undefined' || !document.getElementById('pending-costs-dialog')) return;
  const ui = id => document.getElementById(id);
@@ -141,12 +168,12 @@
  function rowHTML(row) {
   const p = row.proposal;
   const prices = p ? '<div class="pending-cost-prices">' + Object.keys(SCENARIOS).map(s => { const fee = p.feeSnapshot[marketOf(s)], r = saleResult(p, fee, s), suggestion = r?.basis === 'current' ? calculate(p, fee, s) : null; return '<div><strong>' + SCENARIOS[s] + '</strong><span>' + (r?.basis === 'current' ? 'Preço atual: ' : 'Sugestão: ') + (r ? money(r.price) : 'Sem dados suficientes') + '</span><span>Lucro: ' + (r ? money(r.profit) + ' · ' + number(r.margin) + '%' : 'Sem dados suficientes') + '</span>' + (suggestion ? '<span>Sugestão para ' + number(p.margin) + '%: ' + money(suggestion.price) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '';
-  const comparison = row.kind === 'existing' ? '<div class="pending-cost-comparison"><div><span>Custo atual</span><strong>' + moneyOrEmpty(row.existingCost) + '</strong></div><div><span>Novo custo (CSV)</span><strong>' + moneyOrEmpty(row.cost) + '</strong></div></div>' : '<p>Custo no CSV: <strong>' + moneyOrEmpty(row.cost) + '</strong></p>';
+  const comparison = row.kind === 'existing' ? '<div class="pending-cost-comparison"><div><span>Custo atual</span><strong>' + moneyOrEmpty(row.existingCost) + '</strong></div><div><span>Novo custo no arquivo</span><strong>' + moneyOrEmpty(row.cost) + '</strong></div></div>' : '<p>Custo no arquivo: <strong>' + moneyOrEmpty(row.cost) + '</strong></p>';
   return '<article class="pending-cost-row"><label class="pending-cost-choice"><input type="checkbox" data-cost-row="' + escapeHTML(row.id) + '" aria-label="Selecionar ' + escapeHTML(row.name ?? row.sku ?? 'linha') + '" ' + (selected.has(row.id) ? 'checked ' : '') + (row.ready ? '' : 'disabled ') + '><strong>' + escapeHTML(row.name ?? row.sku ?? 'Linha inválida') + '</strong></label><p>' + (row.kind === 'existing' ? 'Produto cadastrado · ' : row.kind === 'pending' ? 'Custo pendente · ' : '') + 'Linha ' + row.line + ' · SKU: ' + escapeHTML(row.sku || '(vazio)') + (row.item ? ' · ' + escapeHTML(row.item.itemId) : '') + '</p>' + comparison + (row.base ? '<p>Margem desejada preservada: <strong>' + number(row.base.margin) + '%</strong></p>' : '') + '<p class="help">' + escapeHTML(row.note) + '</p>' + (row.kitCount ? '<p class="help">Usado em ' + row.kitCount + ' kit(s). O custo dos componentes acompanha o produto; confira e atualize as cotações dos kits se necessário, mantendo suas margens.</p>' : '') + prices + '</article>';
  }
  function renderReview() {
   const found = filtered(); page = Math.min(page, Math.max(0, Math.ceil(found.length / PAGE_SIZE) - 1));
-  ui('pending-costs-rows').innerHTML = found.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(rowHTML).join('') || '<p class="help">' + (busy ? 'Aguarde a conferência.' : 'Nenhum resultado nesta busca. Selecione um CSV para conferir.') + '</p>';
+  ui('pending-costs-rows').innerHTML = found.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(rowHTML).join('') || '<p class="help">' + (busy ? 'Aguarde a conferência.' : 'Nenhum resultado nesta busca. Selecione um arquivo para conferir.') + '</p>';
   ui('pending-costs-page').textContent = (found.length ? (page * PAGE_SIZE + 1) + '–' + Math.min((page + 1) * PAGE_SIZE, found.length) + ' de ' + found.length : '0 resultados') + ' · ' + selected.size + ' selecionado(s)';
   ui('pending-costs-prev').disabled = page === 0; ui('pending-costs-next').disabled = (page + 1) * PAGE_SIZE >= found.length;
   ui('pending-costs-file').disabled = busy;
@@ -161,7 +188,7 @@
   version++; owner = mlConnection.account.id; busy = false; rows = []; selected = new Set(); page = 0;
   ui('pending-costs-file').value = ''; ui('pending-costs-search').value = ''; ui('pending-costs-error').textContent = '';
   ui('pending-costs-account').textContent = 'Conta: ' + mlConnection.account.nickname;
-  ui('pending-costs-status').textContent = 'Selecione um CSV com SKU e custo. A leitura e as consultas não salvam produtos.';
+  ui('pending-costs-status').textContent = 'Selecione uma planilha da Olist ou CSV com SKU e custo. A leitura e as consultas não salvam produtos.';
   renderReview(); ui('pending-costs-dialog').showModal();
  };
  ui('pending-costs-file').onchange = async e => {
@@ -170,14 +197,15 @@
   const active = () => generation === version && isOpen() && mlConnection.connected && mlConnection.account?.id === sellerId;
   busy = true; rows = []; selected.clear(); ui('pending-costs-error').textContent = ''; renderReview();
   try {
-   if (file.size > 2 * 1024 * 1024) throw Error('O CSV deve ter no máximo 2 MB.');
-   const text = await file.text(); if (!active()) return;
-   const csvRows = parseCostsCSV(text);
+   if (file.size > 2 * 1024 * 1024) throw Error('O arquivo deve ter no máximo 2 MB.');
+   const spreadsheet = /\.(xls|xlsx)$/i.test(file.name || '');
+   const content = spreadsheet ? await file.arrayBuffer() : await file.text(); if (!active()) return;
+   const csvRows = spreadsheet ? parseCostsWorkbook(content) : parseCostsCSV(content);
    const result = await inspectCosts({ data: baseline, csvRows, sellerId, request: mlRequest, active, progress: s => { if (active()) ui('pending-costs-status').textContent = s; } });
    if (!active() || !result) return;
    rows = result;
-   ui('pending-costs-status').textContent = csvRows.length + ' linha(s) no CSV · ' + rows.filter(r => r.ready && r.kind === 'existing').length + ' atualização(ões) de custo · ' + rows.filter(r => r.ready && r.kind === 'pending').length + ' pendência(s) para concluir · ' + rows.filter(r => r.unchanged).length + ' custo(s) sem alteração · ' + rows.filter(r => !r.ready && !r.unchanged).length + ' resultado(s) sem aplicação. Revise e marque somente os desejados.';
-  } catch (error) { if (active()) { ui('pending-costs-error').textContent = error.message + ' Nada foi salvo.'; ui('pending-costs-status').textContent = 'Corrija o arquivo ou a conexão e selecione o CSV novamente.'; } }
+   ui('pending-costs-status').textContent = csvRows.length + ' linha(s) no arquivo · ' + rows.filter(r => r.ready && r.kind === 'existing').length + ' atualização(ões) de custo · ' + rows.filter(r => r.ready && r.kind === 'pending').length + ' pendência(s) para concluir · ' + rows.filter(r => r.unchanged).length + ' custo(s) sem alteração · ' + rows.filter(r => !r.ready && !r.unchanged).length + ' resultado(s) sem aplicação. Revise e marque somente os desejados.';
+  } catch (error) { if (active()) { ui('pending-costs-error').textContent = error.message + ' Nada foi salvo.'; ui('pending-costs-status').textContent = 'Corrija o arquivo ou a conexão e selecione o arquivo novamente.'; } }
   finally { if (generation === version) { busy = false; ui('pending-costs-file').value = ''; renderReview(); } }
  };
  ui('pending-costs-save').onclick = () => {
