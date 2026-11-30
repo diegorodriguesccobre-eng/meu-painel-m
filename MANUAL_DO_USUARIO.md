@@ -1,7 +1,7 @@
 # Manual do usuário — Conduz Cobre
 
 **Painel de precificação, kits e Gestão de Ads**  
-Edição de **27/11/2026**, baseada nas funções disponíveis nesta versão.
+Edição de **30/11/2026**, baseada nas funções disponíveis nesta versão.
 
 [Abrir o painel](https://precificacaoconduz.conduz-cobre.workers.dev/) · [Página do projeto](README.md)
 
@@ -31,6 +31,7 @@ O painel ajuda a definir preços no Mercado Livre e na Shopee, comparar o lucro 
   - [Anúncios pendentes em retângulos menores](#pendencias-compactas)
   - [Concluir produtos pendentes de custo](#concluir-pendentes-custo)
   - [Importar e atualizar custos por SKU](#custos-por-sku)
+  - [Conferir produtos e custos importados após recarregar](#conferir-custos-importados)
   - [Atualizar custos de produtos cadastrados](#atualizar-custos-csv)
   - [Revisar e salvar custos por CSV no computador](#revisar-custos-csv-computador)
   - [Revisar e salvar custos por CSV no celular](#revisar-custos-csv-celular)
@@ -508,7 +509,7 @@ Não substitua o custo pelo preço anunciado para tentar concluir o cadastro. O 
 
 #### Importar e atualizar custos por SKU
 
-Prepare um CSV com as colunas **SKU** e **custo** para concluir anúncios pendentes ou revisar novos custos de produtos cadastrados. No computador e no celular, o caminho é **Meus produtos → Importar custos por SKU**, junto aos controles de importação e exportação. O botão também está disponível quando não há pendências.
+Prepare um CSV com as colunas **SKU** e **custo** ou use uma planilha da Olist em **XLS ou XLSX** com **Código (SKU)** e **Preço de custo** para concluir anúncios pendentes ou revisar novos custos de produtos cadastrados. No computador e no celular, o caminho é **Meus produtos → Importar custos por SKU**, junto aos controles de importação e exportação. O botão também está disponível quando não há pendências.
 
 ```csv
 sku;custo
@@ -518,11 +519,25 @@ PRODUTO-002;20,00
 
 Use o SKU exato do anúncio, incluindo maiúsculas, minúsculas e zeros iniciais. O custo deve ser maior que zero, com até duas casas decimais, sem `R$` nem separador de milhares. O arquivo aceita ponto ou vírgula decimal e separação por ponto e vírgula, vírgula ou tabulação; valores que contêm o separador precisam estar entre aspas. O limite é de **2 MB e 5.000 linhas**. Também são reconhecidos os cabeçalhos **Código**, **Código (SKU)**, **Preço de custo** e **Custo (R$)**; mantenha uma única coluna de cada tipo.
 
-1. Abra **Importar custos por SKU** e selecione o arquivo em **CSV de SKU e custo**. A leitura e as consultas não salvam produtos.
+1. Abra **Importar custos por SKU** e selecione o arquivo em **Arquivo CSV ou planilha da Olist**. A leitura e as consultas não salvam produtos.
 2. Aguarde a conferência dos anúncios e dos cálculos. O painel usa o custo do CSV e a margem de cada cadastro ou pendência. Nos produtos que usam tarifas oficiais, renova a cotação mantendo o modo de frete já utilizado. Nos produtos em modo manual, mantém as taxas e o frete configurados. Novas pendências usam as automações de frete, comissões e Shopee do fluxo de conclusão.
 3. Confira o nome, o SKU e o anúncio de cada resultado. Produtos cadastrados mostram **Custo atual** e **Novo custo (CSV)**; pendências mostram o custo a preencher. Revise a margem e os preços/lucros por marketplace. O preço atual do anúncio continua identificado e, nesse canal, a revisão também apresenta a sugestão para a meta de margem.
 4. Marque somente os resultados que deseja aplicar. Nada começa selecionado. A pesquisa aceita SKU, nome ou MLB; **Selecionar disponíveis desta busca** inclui todas as páginas dos resultados atuais. **Desmarcar todos** limpa também seleções que ficaram fora da busca.
 5. Clique ou toque em **Salvar selecionados**. Os produtos escolhidos recebem o novo custo, sem duplicar o cadastro; as pendências escolhidas viram novos produtos. Os demais cadastros, relatórios e conciliações são preservados. Aguarde **Catálogo sincronizado com a empresa**.
+
+<a id="conferir-custos-importados"></a>
+
+##### Conferir produtos e custos importados após recarregar
+
+Depois de salvar os itens escolhidos e aguardar **Catálogo sincronizado com a empresa**, recarregar o painel permite conferir os produtos e custos já gravados. Uma revisão apenas aberta ou marcada, sem clicar em **Salvar selecionados**, não grava custos e precisa ser iniciada novamente.
+
+1. Recarregue a página no navegador e aguarde o painel abrir. Se a sessão tiver expirado, entre novamente com o Mercado Livre da mesma empresa e conclua a entrada no painel.
+2. Em **Catálogo da empresa**, aguarde **Catálogo sincronizado com a empresa** e confira a conta em **Conexão com o Mercado Livre**. Se houver aviso de conflito ou de sincronização, resolva-o antes de considerar os dados compartilhados; veja [avisos de sincronização](#sincronizacao).
+3. Abra **Meus produtos**. No computador, use o menu lateral; no celular, abra **Menu → Meus produtos**. Os produtos concluídos aparecem na lista principal; a busca por nome ou categoria ajuda a encontrá-los. Limpe a busca para ver todos.
+4. Confira o nome, o vínculo **ML vinculado: MLB…**, o campo **Custo** e a margem desejada em cada produto. No computador, esses dados aparecem na linha do produto; no celular, aparecem no cartão. Compare o custo com a linha de SKU correspondente no arquivo usado, lembrando de conferir a quantidade anunciada para kits.
+5. Role abaixo da lista até **Anúncios pendentes de cadastro**, antes de **Backup dos dados**. A seção mostra a quantidade de anúncios ainda sem custo concluído. Use **Buscar nas pendências** ou **Anterior/Próxima** para encontrá-los; para cadastrar um deles, consulte [Concluir produtos pendentes de custo](#concluir-pendentes-custo).
+
+Os custos já salvos permanecem no catálogo da empresa após a sincronização e o recarregamento. Anúncios sem custo válido ou ainda não concluídos continuam nas pendências e não entram nos lucros nem nos kits até a conclusão. As consultas automáticas podem trazer novos anúncios pendentes, então a quantidade pode mudar; o painel preserva os cadastros existentes. Consulte [busca automática e pendências](#importacao-automatica-anuncios).
 
 <a id="atualizar-custos-csv"></a>
 
