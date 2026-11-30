@@ -230,3 +230,54 @@ Os outros **99 arquivos versionados**, incluindo os arquivos de código,
 mantiveram os mesmos hashes de conteúdo e modos de arquivo na comparação das
 árvores Git. A lista de alterações e o diff foram conferidos no GitHub no
 computador e em celular simulado (390 × 844).
+
+## Reorganização do CSS no commit cb67d89
+
+A conferência de **30/11/2026** comparou `cb67d89` com seu commit
+anterior, `2e5b176`. A comparação das árvores Git mostrou **32 arquivos
+alterados**. Foram 22 adições, 10 modificações e nenhuma remoção. Os outros
+68 arquivos versionados mantiveram o mesmo conteúdo e modo.
+[Diff do commit cb67d89](https://github.com/diegorodriguesccobre-eng/meu-painel-m/commit/cb67d89d24c99720350d300bc8d685fa810d62e8) ·
+[Commit anterior 2e5b176](https://github.com/diegorodriguesccobre-eng/meu-painel-m/commit/2e5b1764abffab9187d7dd2d5c176f444a9ae650)
+
+| Tipo | Área | Arquivos |
+| --- | --- | --- |
+| Adição | Guia | `src/css/README.md` |
+| Adição | Estilos gerais, acesso e documentos | `src/css/geral.css`, `src/css/acesso.css`, `src/css/documentos.css` |
+| Adição | Cabeçalho e menu | `src/css/layout/cabecalho.css`, `src/css/layout/menu.css` |
+| Adição | Componentes | `src/css/componentes/cartoes-preco.css`, `src/css/componentes/indicadores.css`, `src/css/componentes/utilitarios.css` |
+| Adição | Produtos | `src/css/produtos/cadastro.css`, `src/css/produtos/catalogo.css`, `src/css/produtos/custos-csv.css`, `src/css/produtos/importacao.css`, `src/css/produtos/listagem.css`, `src/css/produtos/resultados.css` |
+| Adição | Kits | `src/css/kits/montagem.css`, `src/css/kits/selecao.css` |
+| Adição | Ads | `src/css/ads/campos.css`, `src/css/ads/gestao.css`, `src/css/ads/historico.css` |
+| Adição | Integração e sincronização | `src/css/integracoes/mercado-livre.css`, `src/css/sincronizacao.css` |
+| Modificação | Documentação | `README.md` |
+| Modificação | Fontes do painel e documentos | `src/styles.css`, `src/app.js`, `src/index.html`, `src/termos.html`, `src/privacidade.html` |
+| Modificação | Montagem e HTML gerado | `preparar-site.cjs`, `index.html` |
+| Modificação | Testes | `tests/site-build.test.cjs`, `tests/support/catalog-lab.cjs` |
+
+### Lógica e automações preservadas
+
+Em `src/app.js`, a única alteração substituiu o estilo inline de uma nota de kit
+pela classe CSS `.kit-fee-note`. Os módulos de integração, sincronização e
+automações permaneceram idênticos ao commit anterior. A montagem passou a
+incorporar os 20 imports na ordem de `src/styles.css`. O HTML gerado na conferência
+correspondeu exatamente ao `index.html` desse commit.
+
+### Testes no computador e no celular
+
+A página do commit no GitHub mostrou o total de 32 arquivos nos dois tamanhos.
+Na cópia local do painel, os cenários foram conferidos no computador e em
+celular simulado com área de **390 × 844**.
+
+| Tela | Resultado observado |
+| --- | --- |
+| Meus produtos | A busca encontrou somente o produto procurado. O cartão do ML Clássico mostrou o mesmo preço de R$ 55,00, lucro de R$ 25,15 e frete de R$ 5,00 nas duas telas. |
+| Montar kits | A seleção de dois produtos somou R$ 25,00 em custos. A prévia mostrou os mesmos preços e lucros nos três canais em ambos os tamanhos. |
+| Gestão de Ads | O relatório salvo mostrou investimento de R$ 40,00, ACOS de 10% e ROAS de 10× no total do período. O TACOS ficou sem valor no cenário sem histórico de faturamento suficiente. |
+
+Os **232 testes automatizados** passaram, incluindo os cenários de precificação,
+sincronização, Ads e montagem do site. A conferência no navegador usou dados
+fictícios e respostas simuladas do Mercado Livre. A rotina de renovação
+automática do catálogo foi coberta pela suíte automatizada. A conferência
+preservou o código e os cadastros reais.
+[Testes no GitHub Actions](https://github.com/diegorodriguesccobre-eng/meu-painel-m/actions/runs/46050600659/job/140680639368)
