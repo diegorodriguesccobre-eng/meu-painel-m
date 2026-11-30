@@ -34,6 +34,15 @@ test('planilha XLS da Olist reconhece SKU e custo e sinaliza fórmulas e duplica
  assert.ok(formulaRows[4].problem);
 });
 const inspect=(a,data,text=csv,request=fixtures.requests().request)=>a.api.inspectCosts({data,csvRows:a.api.parseCostsCSV(text),sellerId:123,request});
+test('retoma a cotação de custos após limite sem descartar resultados anteriores nem gravar',async()=>{
+ const a=app(),data=a.seed(),loader=fixtures.requests();let limited=false;const waits=[];
+ const request=a.c.ConduzMlImport.resumableRequest(async(action,options)=>{
+  if(action==='pricing'&&!limited){limited=true;throw Object.assign(Error('limite'),{status:429,retryAfter:2});}
+  return loader.request(action,options);
+ },{pause:async ms=>waits.push(ms)});
+ const before=clone(data),rows=await inspect(a,data,csv,request);
+ assert.equal(rows.filter(r=>r.ready).length,2);assert.deepEqual(waits,[3000]);assert.deepEqual(data,before);assert.equal(a.saved.length,0);
+});
 function existingRequests() {
  const loader=fixtures.requests();return {calls:loader.calls,request:async(action,options)=>{const r=await loader.request(action,options);if(action==='item'&&options.query.id==='MLB1234567890')r.item.skus=['EXISTENTE'];return r;}};
 }

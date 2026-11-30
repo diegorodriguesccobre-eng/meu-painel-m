@@ -44,6 +44,13 @@ test('reaproveita dados da listagem para pendências e mantém consulta completa
  assert.equal(loader.calls.some(c => c.action === 'pricing'), true);
  assert.deepEqual(data, fixtures.data());
 });
+test('pendência já salva continua usando consulta detalhada antes de ser atualizada', async () => {
+ const a = app(), data = fixtures.data(), loader = fixtures.requests(), item = fixtures.response('MLB9000000001').item;
+ data.pendingProducts = [clone(a.api.pendingProduct(item, data.fees))];
+ const result = await a.api.inspectCatalog({ data, sellerId: 123, request: loader.request, useListedPending: true });
+ assert.equal(result.rows.find(r => r.kind === 'pending').ready, true);
+ assert.ok(loader.calls.some(c => c.action === 'item' && c.options.query.id === item.itemId));
+});
 test('ao limitar uma página, aguarda o prazo e retoma sem repetir páginas anteriores', async () => {
  const a = app(), loader = fixtures.requests(Array.from({ length: 41 }, (_, i) => 'MLB' + (9000000000 + i))), calls = [], waits = [];
  let limited = false;

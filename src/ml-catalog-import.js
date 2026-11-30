@@ -141,7 +141,7 @@
      const existing = data.products.some(p => p.mercadoLivre && itemKey(p.mercadoLivre) === sellerId + ':' + id);
      // A listagem oficial já traz os dados necessários para uma pendência sem custo.
      // Cadastros existentes continuam consultando detalhes e cotações normalmente.
-     const response = useListedPending && !existing && items.has(id) ? { item: items.get(id) } : await request('item', { query: { id } });
+     const response = useListedPending && !existing && !known.has(sellerId + ':' + id) && items.has(id) ? { item: items.get(id) } : await request('item', { query: { id } });
      if (!active()) return;
      const item = importedLink(response, sellerId);
      if (item.itemId !== id) throw Error('O anúncio retornado não corresponde à consulta.');

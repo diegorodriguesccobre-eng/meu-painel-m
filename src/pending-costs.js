@@ -201,7 +201,9 @@
    const spreadsheet = /\.(xls|xlsx)$/i.test(file.name || '');
    const content = spreadsheet ? await file.arrayBuffer() : await file.text(); if (!active()) return;
    const csvRows = spreadsheet ? parseCostsWorkbook(content) : parseCostsCSV(content);
-   const result = await inspectCosts({ data: baseline, csvRows, sellerId, request: mlRequest, active, progress: s => { if (active()) ui('pending-costs-status').textContent = s; } });
+   const progress = s => { if (active()) ui('pending-costs-status').textContent = s; };
+   const request = globalThis.ConduzMlImport.resumableRequest(mlRequest, { active, progress });
+   const result = await inspectCosts({ data: baseline, csvRows, sellerId, request, active, progress });
    if (!active() || !result) return;
    rows = result;
    ui('pending-costs-status').textContent = csvRows.length + ' linha(s) no arquivo · ' + rows.filter(r => r.ready && r.kind === 'existing').length + ' atualização(ões) de custo · ' + rows.filter(r => r.ready && r.kind === 'pending').length + ' pendência(s) para concluir · ' + rows.filter(r => r.unchanged).length + ' custo(s) sem alteração · ' + rows.filter(r => !r.ready && !r.unchanged).length + ' resultado(s) sem aplicação. Revise e marque somente os desejados.';
