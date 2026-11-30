@@ -6868,6 +6868,27 @@ resetKitEditor();showScreen('products');render();if(feesMigrated)persist();if(st
  const normalizeQuery = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
  const PAGE_SIZE = 30, MAX_ITEMS = 10000;
 
+ // A espera é compartilhada pelas consultas concorrentes e não antecipa o Retry-After.
+ function resumableRequest(request, { active = () => true, progress = () => {}, pause = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+  let waiting = null;
+  return async (action, options) => {
+   for (let attempt = 0; ; attempt++) {
+    if (waiting) await waiting;
+    if (!active()) throw Error('Consulta cancelada.');
+    try { return await request(action, options); }
+    catch (error) {
+     const seconds = Math.max(1, Number(error.retryAfter) || 60);
+     if (error.status !== 429 || attempt >= 3 || seconds > 120 || !active()) throw error;
+     if (!waiting) {
+      progress('Limite de consultas atingido. Aguardando ' + Math.ceil(seconds) + ' segundo(s) para continuar do ponto em que parou.');
+      waiting = Promise.resolve(pause(Math.ceil(seconds * 1000) + 1000)).finally(() => { waiting = null; });
+     }
+     await waiting;
+    }
+   }
+  };
+ }
+
  function importedLink(response, sellerId) {
   const item = response?.item;
   if (!validMlLink(item) || item.sellerId !== sellerId) throw Error('O anúncio retornou dados inválidos ou pertence a outra conta.');
@@ -6967,16 +6988,20 @@ resetKitEditor();showScreen('products');render();if(feesMigrated)persist();if(st
   if (!validState(next) || [...catalogOwners(next)].some(id => id !== String(sellerId))) throw Error('Não foi possível adicionar os anúncios à empresa correta. Os cadastros foram preservados.');
   return next;
  }
- async function inspectCatalog({ data, sellerId, request, active = () => true, progress = () => {} }) {
+ async function inspectCatalog({ data, sellerId, request, active = () => true, progress = () => {}, useListedPending = false }) {
   const listed = await readCatalog({ sellerId, request, active, progress });
   if (!listed || !active()) return null;
-  const { ids } = listed;
-  const rows = [], allIds = [...ids]; let index = 0, finished = 0, stopped = '';
+  const { ids, items } = listed;
+  const known = new Set([...(data.pendingProducts ?? []).map(p => itemKey(p.item)), ...data.products.filter(p => p.mercadoLivre).map(p => itemKey(p.mercadoLivre))]);
+  const rows = [], allIds = [...ids].sort((a, b) => Number(known.has(sellerId + ':' + a)) - Number(known.has(sellerId + ':' + b))); let index = 0, finished = 0, stopped = '';
   async function worker() {
    while (active() && !stopped && index < allIds.length) {
     const id = allIds[index++];
     try {
-     const response = await request('item', { query: { id } });
+     const existing = data.products.some(p => p.mercadoLivre && itemKey(p.mercadoLivre) === sellerId + ':' + id);
+     // A listagem oficial já traz os dados necessários para uma pendência sem custo.
+     // Cadastros existentes continuam consultando detalhes e cotações normalmente.
+     const response = useListedPending && !existing && items.has(id) ? { item: items.get(id) } : await request('item', { query: { id } });
      if (!active()) return;
      const item = importedLink(response, sellerId);
      if (item.itemId !== id) throw Error('O anúncio retornado não corresponde à consulta.');
@@ -7045,7 +7070,7 @@ resetKitEditor();showScreen('products');render();if(feesMigrated)persist();if(st
   if(!validState(updated)||[...catalogOwners(updated)].some(id=>id!==String(sellerId)))throw Error('A atualização contém dados incompatíveis. Os cadastros foram preservados.');
   return {data:updated,skipped};
  }
- const api = { inspectCatalog, applyReview, importedLink, proposedProduct, pendingProduct, discoverCatalog, addDiscovered,refreshCatalog,applyRefresh };
+ const api = { inspectCatalog, applyReview, importedLink, proposedProduct, pendingProduct, discoverCatalog, addDiscovered,refreshCatalog,applyRefresh, resumableRequest };
  globalThis.ConduzMlImport = api;
  if (typeof document === 'undefined' || !document.getElementById('ml-import-dialog')) return;
 
@@ -7070,7 +7095,8 @@ resetKitEditor();showScreen('products');render();if(feesMigrated)persist();if(st
   try {
    if (!autoResult) {
     autoAttempts++;
-    const result = await discoverCatalog({ sellerId: owner, request: mlRequest, active, progress: text => { if (active()) autoStatus(text); } });
+    const progress = text => { if (active()) autoStatus(text); };
+    const result = await discoverCatalog({ sellerId: owner, request: resumableRequest(mlRequest, { active, progress }), active, progress });
     if (!active()) return;
     autoResult = result;
    }
@@ -7150,7 +7176,8 @@ resetKitEditor();showScreen('products');render();if(feesMigrated)persist();if(st
   const active = () => generation === version && isOpen() && mlConnection.connected && mlConnection.account?.id === owner;
   busy = true; complete = false; rows = []; selected.clear(); ui('ml-import-error').textContent = ''; renderReview();
   try {
-   const result = await inspectCatalog({ data: baseline, sellerId: owner, request: mlRequest, active, progress: text => { if (active()) ui('ml-import-status').textContent = text; } });
+   const progress = text => { if (active()) ui('ml-import-status').textContent = text; };
+   const result = await inspectCatalog({ data: baseline, sellerId: owner, request: resumableRequest(mlRequest, { active, progress }), active, progress, useListedPending: true });
    if (!active() || !result) return;
    rows = result.rows; complete = true;
    const available = rows.filter(row => row.ready).length, pending = rows.filter(row => row.ready && row.kind === 'pending').length;

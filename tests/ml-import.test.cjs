@@ -36,6 +36,36 @@ test('consulta 41 anúncios em páginas até o fim sem alterar dados, com concor
  for (const row of result.rows.filter(r => r.kind === 'pending')) assert.equal('cost' in row.proposal, false);
  assert.deepEqual(before, fixtures.data()); assert.equal(a.saved.length, 0);
 });
+test('reaproveita dados da listagem para pendências e mantém consulta completa dos produtos cadastrados', async () => {
+ const ids = ['MLB1234567890', ...Array.from({ length: 40 }, (_, i) => 'MLB' + (9000000000 + i))], loader = fixtures.requests(ids), a = app(), data = fixtures.data();
+ const result = await a.api.inspectCatalog({ data, sellerId: 123, request: loader.request, useListedPending: true });
+ assert.equal(result.rows.filter(r => r.kind === 'pending' && r.ready).length, 40);
+ assert.deepEqual(loader.calls.filter(c => c.action === 'item').map(c => c.options.query.id), ['MLB1234567890']);
+ assert.equal(loader.calls.some(c => c.action === 'pricing'), true);
+ assert.deepEqual(data, fixtures.data());
+});
+test('ao limitar uma página, aguarda o prazo e retoma sem repetir páginas anteriores', async () => {
+ const a = app(), loader = fixtures.requests(Array.from({ length: 41 }, (_, i) => 'MLB' + (9000000000 + i))), calls = [], waits = [];
+ let limited = false;
+ const request = a.api.resumableRequest(async (action, options) => {
+  calls.push([action, options.query?.cursor ?? '']);
+  if (action === 'catalog-items' && options.query?.cursor === '20' && !limited) { limited = true; throw Object.assign(Error('limite'), { status: 429, retryAfter: 7 }); }
+  return loader.request(action, options);
+ }, { pause: async ms => { waits.push(ms); } });
+ const result = await a.api.inspectCatalog({ data: fixtures.data(), sellerId: 123, request, useListedPending: true });
+ assert.equal(result.total, 41); assert.deepEqual(waits, [8000]);
+ assert.equal(calls.filter(c => c[0] === 'catalog-items' && c[1] === '').length, 1);
+ assert.equal(calls.filter(c => c[0] === 'catalog-items' && c[1] === '20').length, 2);
+});
+test('retomada prioriza anúncios ainda não salvos e não aguarda limites longos ou cancelamento', async () => {
+ const a = app(), data = fixtures.data(), loader = fixtures.requests(['MLB1234567890', 'MLB9000000001']);
+ const order = []; await a.api.inspectCatalog({ data, sellerId: 123, request: async (action, options) => { if (action === 'item') order.push(options.query.id); return loader.request(action, options); } });
+ assert.equal(order[0], 'MLB9000000001');
+ let waits = 0; const request = a.api.resumableRequest(async () => { throw Object.assign(Error('limite diário'), { status: 429, retryAfter: 3600 }); }, { pause: async () => { waits++; } });
+ await assert.rejects(request('item', {}), /limite diário/); assert.equal(waits, 0);
+ let active = true; const cancelled = a.api.resumableRequest(async () => { throw Object.assign(Error('limite'), { status: 429, retryAfter: 1 }); }, { active: () => active, pause: async () => { active = false; } });
+ await assert.rejects(cancelled('item', {}), /cancelada/);
+});
 test('a proposta preserva dados internos, taxas, Ads, margem e kits e recalcula sugestões oficiais para o mesmo custo', async () => {
  const a = app(), data = fixtures.data(), loader = fixtures.requests();
  const result = await a.api.inspectCatalog({ data, sellerId: 123, request: loader.request }), row = result.rows.find(r => r.kind === 'existing');
