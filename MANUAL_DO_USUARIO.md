@@ -31,7 +31,7 @@ O painel ajuda a definir preços no Mercado Livre e na Shopee, comparar o lucro 
   - [Anúncios pendentes em retângulos menores](#pendencias-compactas)
   - [Concluir produtos pendentes de custo](#concluir-pendentes-custo)
   - [Importar e atualizar custos por SKU](#custos-por-sku)
-  - [Conferir produtos, custos e pendências após entrar novamente](#conferir-custos-importados)
+  - [Conferir produtos, custos e pendências após recarregar ou entrar novamente](#conferir-custos-importados)
   - [Atualizar custos de produtos cadastrados](#atualizar-custos-csv)
   - [Revisar e salvar custos por CSV no computador](#revisar-custos-csv-computador)
   - [Revisar e salvar custos por CSV no celular](#revisar-custos-csv-celular)
@@ -527,9 +527,11 @@ Use o SKU exato do anúncio, incluindo maiúsculas, minúsculas e zeros iniciais
 
 <a id="conferir-custos-importados"></a>
 
-##### Conferir produtos, custos e pendências após entrar novamente
+##### Conferir produtos, custos e pendências após recarregar ou entrar novamente
 
 Depois de salvar os itens escolhidos e aguardar **Catálogo sincronizado com a empresa**, você pode conferir os produtos, custos e pendências ao recarregar ou após sair e entrar novamente. Uma revisão apenas aberta ou marcada, sem clicar em **Salvar selecionados**, não grava custos e precisa ser iniciada novamente.
+
+Para conferir **após recarregar**, use o botão de atualizar do navegador no computador ou a opção de recarregar do navegador no celular. Aguarde a página abrir e o catálogo sincronizar; se a sessão tiver expirado, entre novamente com a mesma conta da empresa. Abra **Meus produtos**, limpe qualquer busca e confira a quantidade total e o custo de cada produto. Depois, role até **Anúncios pendentes de cadastro** e confira a quantidade exibida, usando a busca ou as páginas para localizar anúncios. Comparar essas informações não exige editar ou salvar cadastros.
 
 1. Para conferir após sair, use **Sair** no menu lateral. Para entrar novamente, clique em **Entrar com Mercado Livre**, conecte a conta da mesma empresa e informe seu apelido e sua função. Revise e aceite os termos de uso e a política de privacidade se concordar e clique em **Prosseguir**. No celular, abra **Menu** para acessar a opção de sair. Se estiver apenas recarregando a página, aguarde o painel abrir; se a sessão tiver expirado, conclua a entrada novamente.
 2. Em **Catálogo da empresa**, aguarde **Catálogo sincronizado com a empresa** e confira a conta em **Conexão com o Mercado Livre**. Se houver aviso de conflito ou de sincronização, resolva-o antes de considerar os dados compartilhados; veja [avisos de sincronização](#sincronizacao).
