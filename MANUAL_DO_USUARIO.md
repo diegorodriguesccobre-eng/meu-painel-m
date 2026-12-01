@@ -31,7 +31,7 @@ O painel ajuda a definir preços no Mercado Livre e na Shopee, comparar o lucro 
   - [Anúncios pendentes em retângulos menores](#pendencias-compactas)
   - [Concluir produtos pendentes de custo](#concluir-pendentes-custo)
   - [Importar e atualizar custos por SKU](#custos-por-sku)
-  - [Conferir produtos e custos importados após recarregar](#conferir-custos-importados)
+  - [Conferir produtos, custos e pendências após entrar novamente](#conferir-custos-importados)
   - [Atualizar custos de produtos cadastrados](#atualizar-custos-csv)
   - [Revisar e salvar custos por CSV no computador](#revisar-custos-csv-computador)
   - [Revisar e salvar custos por CSV no celular](#revisar-custos-csv-celular)
@@ -527,17 +527,17 @@ Use o SKU exato do anúncio, incluindo maiúsculas, minúsculas e zeros iniciais
 
 <a id="conferir-custos-importados"></a>
 
-##### Conferir produtos e custos importados após recarregar
+##### Conferir produtos, custos e pendências após entrar novamente
 
-Depois de salvar os itens escolhidos e aguardar **Catálogo sincronizado com a empresa**, recarregar o painel permite conferir os produtos e custos já gravados. Uma revisão apenas aberta ou marcada, sem clicar em **Salvar selecionados**, não grava custos e precisa ser iniciada novamente.
+Depois de salvar os itens escolhidos e aguardar **Catálogo sincronizado com a empresa**, você pode conferir os produtos, custos e pendências ao recarregar ou após sair e entrar novamente. Uma revisão apenas aberta ou marcada, sem clicar em **Salvar selecionados**, não grava custos e precisa ser iniciada novamente.
 
-1. Recarregue a página no navegador e aguarde o painel abrir. Se a sessão tiver expirado, entre novamente com o Mercado Livre da mesma empresa e conclua a entrada no painel.
+1. Para conferir após sair, use **Sair** no menu lateral. Para entrar novamente, clique em **Entrar com Mercado Livre**, conecte a conta da mesma empresa e informe seu apelido e sua função. Revise e aceite os termos de uso e a política de privacidade se concordar e clique em **Prosseguir**. No celular, abra **Menu** para acessar a opção de sair. Se estiver apenas recarregando a página, aguarde o painel abrir; se a sessão tiver expirado, conclua a entrada novamente.
 2. Em **Catálogo da empresa**, aguarde **Catálogo sincronizado com a empresa** e confira a conta em **Conexão com o Mercado Livre**. Se houver aviso de conflito ou de sincronização, resolva-o antes de considerar os dados compartilhados; veja [avisos de sincronização](#sincronizacao).
 3. Abra **Meus produtos**. No computador, use o menu lateral; no celular, abra **Menu → Meus produtos**. Os produtos concluídos aparecem na lista principal; a busca por nome ou categoria ajuda a encontrá-los. Limpe a busca para ver todos.
 4. Confira o nome, o vínculo **ML vinculado: MLB…**, o campo **Custo** e a margem desejada em cada produto. No computador, esses dados aparecem na linha do produto; no celular, aparecem no cartão. Compare o custo com a linha de SKU correspondente no arquivo usado, lembrando de conferir a quantidade anunciada para kits.
 5. Role abaixo da lista até **Anúncios pendentes de cadastro**, antes de **Backup dos dados**. A seção mostra a quantidade de anúncios ainda sem custo concluído. Use **Buscar nas pendências** ou **Anterior/Próxima** para encontrá-los; para cadastrar um deles, consulte [Concluir produtos pendentes de custo](#concluir-pendentes-custo).
 
-Os custos já salvos permanecem no catálogo da empresa após a sincronização e o recarregamento. Anúncios sem custo válido ou ainda não concluídos continuam nas pendências e não entram nos lucros nem nos kits até a conclusão. As consultas automáticas podem trazer novos anúncios pendentes, então a quantidade pode mudar; o painel preserva os cadastros existentes. Consulte [busca automática e pendências](#importacao-automatica-anuncios).
+Os produtos e custos já sincronizados permanecem no catálogo da empresa após recarregar ou sair e entrar novamente com a mesma conta, no computador e no celular. Anúncios sem custo válido ou ainda não concluídos continuam nas pendências e não entram nos lucros nem nos kits até a conclusão. As consultas automáticas podem trazer novos anúncios pendentes, então a quantidade pode mudar; o painel preserva os cadastros existentes. Consulte [busca automática e pendências](#importacao-automatica-anuncios).
 
 <a id="atualizar-custos-csv"></a>
 
