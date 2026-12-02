@@ -1,6 +1,7 @@
 /* Catálogo compartilhado. Não altera fórmulas nem consultas dos marketplaces. */
 (function () {
  'use strict';
+ if (typeof READ_ONLY_MODE !== 'undefined' && READ_ONLY_MODE) return;
  const copy = x => JSON.parse(JSON.stringify(x));
  function stable(x, ignoreDates = false) {
   if (Array.isArray(x)) return x.map(v => stable(v, ignoreDates));
@@ -246,3 +247,4 @@
  globalThis.setInterval?.(() => { if (!document.hidden && !editingDraft()) sync(); }, 60000);
  status('Conecte o Mercado Livre para acessar o catálogo da empresa.');
 })();
+

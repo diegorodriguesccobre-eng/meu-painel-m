@@ -1,6 +1,7 @@
 /* Renovação coordenada, limites compartilhados e encerramento revisável da integração. */
 (function () {
  'use strict';
+ if (typeof READ_ONLY_MODE !== 'undefined' && READ_ONLY_MODE) return;
  const ui=id=>document.getElementById(id),rules=globalThis.ConduzMlDataRules;
  if(!rules||typeof document==='undefined'||!ui('ml-data-status'))return;
  const policies=new Map(),waits=new Map();let owner=null,busy=false,generation=0,timer=null,expiryTimer=null,nextRefresh=0,lastCheck=0,review=null;
@@ -95,3 +96,4 @@
  globalThis.addEventListener?.('focus',heartbeat);globalThis.addEventListener?.('online',()=>{nextRefresh=0;heartbeat();});
  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)heartbeat();});globalThis.setInterval?.(heartbeat,60000);
 })();
+

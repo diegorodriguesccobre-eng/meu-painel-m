@@ -1,5 +1,6 @@
 
 'use strict';
+const READ_ONLY_MODE=typeof location!=='undefined'&&new URL(location.href).searchParams.get('consulta')==='somente-leitura';
 const LEGACY_CATALOG_KEY='margem.painel.v1',ACTIVE_CATALOG_ACCOUNT='conduz.catalog.active-account.v1';
 let KEY=LEGACY_CATALOG_KEY,activeCatalogAccount=null,legacyCatalogAccount=null;
 const validCatalogAccount=id=>typeof id==='string'&&/^[1-9]\d{0,15}$/.test(id);
@@ -510,7 +511,7 @@ function parseBackup(text){
  return backupData(backup.data);
 }
 let state=defaults(),storageProblem='',feesMigrated=false;
-try{const account=localStorage.getItem(ACTIVE_CATALOG_ACCOUNT);if(account!==null){KEY=accountCatalogKey(account);activeCatalogAccount=account;}const saved=localStorage.getItem(KEY);if(saved){const parsed=JSON.parse(saved);if(!validState(parsed))throw Error('Dados inválidos');if(activeCatalogAccount&&[...catalogOwners(parsed)].some(id=>id!==activeCatalogAccount))throw Error('Conta inválida');feesMigrated=parsed.products.some(p=>p.feeSnapshot===undefined)||(parsed.kits??[]).some(k=>k.feeSnapshot===undefined);state=preserveCatalogFees(parsed);}}catch{storageProblem='Não foi possível ler os dados salvos. Esta sessão começa vazia; confira seu backup antes de salvar novos dados.';}
+if(!READ_ONLY_MODE)try{const account=localStorage.getItem(ACTIVE_CATALOG_ACCOUNT);if(account!==null){KEY=accountCatalogKey(account);activeCatalogAccount=account;}const saved=localStorage.getItem(KEY);if(saved){const parsed=JSON.parse(saved);if(!validState(parsed))throw Error('Dados inválidos');if(activeCatalogAccount&&[...catalogOwners(parsed)].some(id=>id!==activeCatalogAccount))throw Error('Conta inválida');feesMigrated=parsed.products.some(p=>p.feeSnapshot===undefined)||(parsed.kits??[]).some(k=>k.feeSnapshot===undefined);state=preserveCatalogFees(parsed);}}catch{storageProblem='Não foi possível ler os dados salvos. Esta sessão começa vazia; confira seu backup antes de salvar novos dados.';}
 let sort={key:'name',direction:1},editing=null,deleting=null,toastTimer;
 const $=id=>document.getElementById(id);
 function setProductPane(pane){
@@ -543,7 +544,7 @@ function renderAdsRoas(){
 function compactStatusTitles(){for(const id of ['ml-product-status','ml-pricing-status','ml-shipping-status','shipping-help','product-shopee-policy-status']){const node=$(id);if(node)node.title=node.textContent;}}
 
 function toast(message){$('toast').textContent=message;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),4500);}
-function persist(){try{state=globalThis.ConduzMlPolicy?.sanitizeLocal(state)??state;state={...state,...collectAdsArchives(state)};localStorage.setItem(KEY,JSON.stringify(state));$('save-status').textContent='● Salvo neste navegador';globalThis.ConduzCatalog?.onLocalChange();return true;}catch{$('save-status').textContent='⚠ Dados só nesta sessão';toast('Não foi possível salvar. Baixe um backup antes de fechar.');globalThis.ConduzCatalog?.onLocalChange();return false;}}
+function persist(){if(READ_ONLY_MODE)return false;try{state=globalThis.ConduzMlPolicy?.sanitizeLocal(state)??state;state={...state,...collectAdsArchives(state)};localStorage.setItem(KEY,JSON.stringify(state));$('save-status').textContent='● Salvo neste navegador';globalThis.ConduzCatalog?.onLocalChange();return true;}catch{$('save-status').textContent='⚠ Dados só nesta sessão';toast('Não foi possível salvar. Baixe um backup antes de fechar.');globalThis.ConduzCatalog?.onLocalChange();return false;}}
 function visibleProducts(){
  const query=$('search').value.trim().toLocaleLowerCase('pt-BR');
  const value=p=>SCENARIOS[sort.key]?(saleResult(p,state.fees[marketOf(sort.key)],sort.key)?.price??Infinity):p[sort.key];
@@ -1357,4 +1358,35 @@ async function initializeMercadoLivre(){
  finally{mlInitializationBusy=false;}
 }
 for(const event of ['online','focus'])globalThis.addEventListener?.(event,()=>{if(mlInitializationRetry)initializeMercadoLivre();});
-resetKitEditor();showScreen('products');render();if(feesMigrated)persist();if(storageProblem){$('save-status').textContent='⚠ Verifique o armazenamento';toast(storageProblem);}initializeMercadoLivre();
+resetKitEditor();showScreen('products');render();
+if(!READ_ONLY_MODE){if(feesMigrated)persist();if(storageProblem){$('save-status').textContent='⚠ Verifique o armazenamento';toast(storageProblem);}initializeMercadoLivre();}
+else initReadOnlyCatalog();
+
+async function initReadOnlyCatalog(){
+ // A visualização não usa nem modifica a cópia local e bloqueia outras consultas.
+ const originalFetch=globalThis.fetch.bind(globalThis);
+ globalThis.fetch=(input,options={})=>{
+  const url=new URL(typeof input==='string'?input:input.url,location.href);
+  const method=String(options.method??(typeof input==='string'?'GET':input.method)??'GET').toUpperCase();
+  if(url.origin!==location.origin||method!=='GET'||!['/api/ml/status','/api/catalog'].includes(url.pathname))return Promise.reject(Error('Consulta bloqueada no modo de leitura.'));
+  return originalFetch(input,options);
+ };
+ document.body.classList.add('read-only-mode');
+ const style=document.createElement('style');style.textContent='.read-only-mode #app-sidebar,.read-only-mode #sidebar-toggle,.read-only-mode #ml-connection,.read-only-mode #backup,.read-only-mode #ml-pending-panel,.read-only-mode #add,.read-only-mode #import,.read-only-mode #pending-costs-open,.read-only-mode #export,.read-only-mode #cloud-sync,.read-only-mode #cloud-review,.read-only-mode .product-name button{display:none!important}.read-only-mode .shell{display:block}.read-only-mode #main-content{max-width:none}';document.head.append(style);
+ document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='sort-direction'){e.preventDefault();e.stopImmediatePropagation();}},true);
+ document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
+ $('cloud-catalog-status').textContent='Modo de leitura: carregando a versão da empresa sem atualizações.';
+ try{
+  const statusResponse=await fetch('/api/ml/status',{credentials:'same-origin',cache:'no-store'}),connection=await statusResponse.json();
+  if(!statusResponse.ok||!connection.connected||(connection.accessRequired&&!connection.accessGranted)||!Number.isSafeInteger(connection.account?.id))throw Error('Entre no painel normalmente antes de abrir esta consulta.');
+  const seller=String(connection.account.id),response=await fetch('/api/catalog',{credentials:'same-origin',cache:'no-store',headers:{'X-Conduz-Catalog-Account':seller}}),result=await response.json();
+  if(!response.ok)throw Error(result.message||'Não foi possível ler o catálogo.');
+  const incoming={...defaults(),...result.data};
+  if(!result.data||!validState(incoming)||[...catalogOwners(incoming)].some(id=>id!==seller))throw Error('A versão recebida não pôde ser validada.');
+  state=incoming;render();
+  $('access-screen').classList.add('hidden');$('app-shell').classList.remove('hidden');$('app-shell').inert=false;$('app-shell').setAttribute('aria-hidden','false');
+  $('cloud-catalog-status').textContent='Modo de leitura · versão '+result.revision+' do catálogo da empresa. Alterações e atualizações automáticas estão desativadas nesta consulta.';
+  $('save-status').textContent='● Consulta somente de leitura';
+ }catch(error){$('access-account').textContent='Consulta não iniciada: '+error.message;$('access-connect').disabled=true;$('access-proceed').disabled=true;}
+}
+

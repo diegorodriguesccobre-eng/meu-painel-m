@@ -1,6 +1,7 @@
 /* Custos por SKU: leitura e cotações só viram cadastros após revisão e confirmação. */
 (function () {
  'use strict';
+ if (typeof READ_ONLY_MODE !== 'undefined' && READ_ONLY_MODE) return;
  const clone = x => JSON.parse(JSON.stringify(x));
  const stable = x => Array.isArray(x) ? x.map(stable) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map(k => [k, stable(x[k])])) : x;
  const same = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
@@ -227,3 +228,4 @@
  ui('pending-costs-cancel').onclick = ui('pending-costs-close').onclick = cancel;
  ui('pending-costs-dialog').oncancel = e => { e.preventDefault(); cancel(); };
 })();
+

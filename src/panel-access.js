@@ -1,6 +1,7 @@
 /* Entrada pelo OAuth existente. Apelido e função são identificações autodeclaradas. */
 (function () {
  'use strict';
+ if (typeof READ_ONLY_MODE !== 'undefined' && READ_ONLY_MODE) return;
  const ui = id => document.getElementById(id);
  if (!ui('access-screen')) return;
  const roles = { colaborador: 'Colaborador', administrador: 'ADM', dono: 'Dono', analista: 'Analista' };
@@ -74,3 +75,4 @@
  };
  gate(false);
 })();
+

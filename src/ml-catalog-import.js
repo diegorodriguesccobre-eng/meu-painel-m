@@ -1,6 +1,7 @@
 /* Importação em lote: consultas e propostas ficam separadas dos cadastros salvos. */
 (function () {
  'use strict';
+ if (typeof READ_ONLY_MODE !== 'undefined' && READ_ONLY_MODE) return;
  const clone = value => JSON.parse(JSON.stringify(value));
  const stable = value => Array.isArray(value) ? value.map(stable) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, stable(value[key])])) : value;
  const same = (a, b) => JSON.stringify(stable(a)) === JSON.stringify(stable(b));
@@ -376,3 +377,4 @@
  };
  renderPending();
 })();
+
