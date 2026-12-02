@@ -973,7 +973,7 @@ function adsMetricsHTML(a){
  const known=Boolean(a),cpc=a?.clicks>0?a.cost/a.clicks:null,roas=a?.cost>0?a.revenue/a.cost:null;
  return adsMetric('Investimento consultado',known?money(a.cost):'Sem dados suficientes',known?'Média diária: '+money(a.cost/30):'Conecte e atualize a consulta',!known)+adsMetric('Receita atribuída',known?money(a.revenue):'—','Receita não é lucro',!known)+adsMetric('ROAS',roas===null?'—':number(roas,2)+'x','Receita / investimento',roas===null)+adsMetric('CPC médio',cpc===null?'—':money(cpc),'Investimento / cliques',cpc===null);
 }
-var adsHistoryUi={busy:false,epoch:0,layout:'periods',rows:[],ranges:[],metric:'cost'};
+var adsHistoryUi={busy:false,epoch:0,layout:'periods',rows:[],ranges:[],metric:'cost',controller:null,cancelled:false};
 function adsSetLayout(layout,load=true){
  adsHistoryUi.layout=layout==='cards'?'cards':'periods';$('ads-view').dataset.adsLayout=adsHistoryUi.layout;
  for(const key of ['periods','cards'])$('ads-layout-'+key).setAttribute('aria-pressed',String(key===adsHistoryUi.layout));
@@ -991,12 +991,14 @@ function renderAdsHistory(){
  const latest=adsCurrentPeriod().dateTo,count=q.bucketDays===30?3:4,span=count*q.bucketDays;$('ads-history-base').max=latest;$('ads-history-base').min=new Date(Date.parse(latest)-(90-span)*86400000).toISOString().slice(0,10);
  const h=currentAdsHistory(),savedReports=(state.adsReports??[]).filter(r=>!mlConnection.account||r.sellerId===mlConnection.account.id).sort((a,b)=>b.baseDate.localeCompare(a.baseDate)||a.bucketDays-b.bucketDays);
  $('ads-saved-report').innerHTML='<option value="">Selecione um relatório salvo</option>'+savedReports.map(r=>'<option value="'+escapeHTML(adsReportKey(r))+'">'+adsDate(r.dateFrom)+' a '+adsDate(r.dateTo)+' · '+r.bucketDays+' dias por período · '+r.items.length+' anúncio(s)</option>').join('');
- $('ads-saved-report').disabled=!savedReports.length;$('ads-saved-report').value=h?adsReportKey(h):'';
+ $('ads-saved-report').disabled=!savedReports.length||adsHistoryUi.busy;$('ads-saved-report').value=h?adsReportKey(h):'';
+ $('ads-history-base').disabled=adsHistoryUi.busy;$('ads-history-bucket').disabled=adsHistoryUi.busy;
  const needle=$('ads-history-query').value.trim().toLocaleLowerCase('pt-BR'),type=$('ads-history-search-type').value||'all',seen=new Set(),rows=[];
  for(const p of state.products){const link=p.mercadoLivre;if(!link||mlConnection.account&&link.sellerId!==mlConnection.account.id)continue;const key=link.sellerId+':'+link.itemId;if(seen.has(key))continue;seen.add(key);const history=h?.items.find(row=>row.itemId===link.itemId),skus=history?.total.skus??link.skus??[];const haystack=type==='sku'?skus.join(' '):type==='id'?link.itemId:type==='name'?p.name:[p.name,link.itemId,...skus].join(' ');if(needle&&!haystack.toLocaleLowerCase('pt-BR').includes(needle))continue;rows.push({product:p,history});}
  rows.sort((a,b)=>{const x=adsHistoryMetric(a.history?.total,a.product,state.fees,state.adsReconciliations??[],metric,a.history),y=adsHistoryMetric(b.history?.total,b.product,state.fees,state.adsReconciliations??[],metric,b.history);return x===null?y===null?a.product.name.localeCompare(b.product.name,'pt-BR'):1:y===null?-1:y-x;});
  adsHistoryUi.rows=rows;adsHistoryUi.ranges=ranges??[];adsHistoryUi.metric=metric;
  $('ads-history-apply').disabled=adsHistoryUi.busy;$('ads-history-apply').textContent=adsHistoryUi.busy?'Consultando…':'Filtrar';$('ads-history-export').disabled=!h||!rows.some(r=>r.history);
+ $('ads-history-progress').hidden=!adsHistoryUi.busy;$('ads-history-cancel').disabled=adsHistoryUi.cancelled;
  $('ads-history-caption').textContent=ranges?ADS_HISTORY_METRICS[metric]+' · '+adsDate(ranges[0].dateFrom)+' a '+adsDate(ranges.at(-1).dateTo)+' · '+span+' dias.':'Escolha os filtros para comparar.';
  $('ads-history-legend').textContent=color==='metric'?'Azul acompanha a magnitude da métrica selecionada; em investimento, azul intenso significa maior gasto. Setas indicam variação, não recomendação.':'Azul acompanha '+(color==='actual'?'lucro apurado por conciliação':'lucro estimado das vendas diretas')+' em reais; maior lucro, azul mais intenso. Prejuízo é discreto; sem dados, fundo neutro.';
  if(!ranges){$('ads-history-head').innerHTML='';$('ads-history-body').innerHTML='';return;}
@@ -1017,11 +1019,11 @@ function adsSalesBasisHTML(a){
  const reason=pending??(a.salesIssue==='permission'?'A conexão ainda não permite consultar os pedidos. Habilite Vendas em Leitura e conecte novamente.':a.salesIssue==='limit'?'A consulta de vendas atingiu o limite por operação; atualize o comparativo.':'Atualize o comparativo para consultar os pedidos do anúncio.');
  return '<p>TACOS: sem dados suficientes de faturamento. '+reason+'</p>';
 }
-async function fetchItemSalesPages(a,active=()=>true){
+async function fetchItemSalesPages(a,active=()=>true,signal){
  const parts=[],seen=new Set();let offset=0,total=null;
  for(let count=0;count<1000;count++){
   if(!active())throw Error('Consulta interrompida porque os filtros ou a conta mudaram.');
-  const data=await mlRequest('sales',{query:{id:a.itemId,from:a.dateFrom,to:a.dateTo,offset,...(total===null?{}:{total})}}),p=data.page;
+  const data=await mlRequest('sales',{query:{id:a.itemId,from:a.dateFrom,to:a.dateTo,offset,...(total===null?{}:{total})},signal}),p=data.page;
   if(!active())throw Error('Consulta interrompida porque os filtros ou a conta mudaram.');
   if(!validItemSales(data.sales,a,true)||data.sales.source!=='mercado-livre-orders-v2'||!p||p.offset!==offset||!Number.isSafeInteger(p.total)||p.total<0||!Number.isSafeInteger(p.count)||p.count<0||p.count>10||offset+p.count>p.total||total!==null&&p.total!==total||!Array.isArray(p.keys)||p.keys.length!==p.count||p.keys.some(k=>typeof k!=='string'||!/^[a-f0-9]{64}$/.test(k)||seen.has(k))||new Set(p.keys).size!==p.keys.length||p.nextOffset!==(offset+p.count===p.total?null:offset+p.count)||p.nextOffset!==null&&p.count===0||data.sales.complete!==(offset===0&&p.nextOffset===null))throw Error('A consulta de vendas veio incompleta ou mudou durante a paginação.');
   p.keys.forEach(k=>seen.add(k));parts.push(data.sales);total=p.total;
@@ -1048,29 +1050,47 @@ async function refreshAdsHistory(force=false){
  if(!force&&matches&&ids.every(id=>old.items.some(row=>row.itemId===id&&Date.now()-Date.parse(row.total.fetchedAt)<600000))){renderAdsHistory();$('ads-history-status').textContent='Comparativo salvo em '+new Date(old.fetchedAt).toLocaleString('pt-BR')+'. Use Filtrar para atualizar.';return;}
  if(!ids.length){renderAdsHistory();$('ads-history-status').textContent='Nenhum anúncio cadastrado está vinculado à conta conectada.';return;}
  const active=()=>mlConnection.connected&&mlConnection.account?.id===seller&&mlAdsEpoch===connectionEpoch&&adsHistoryUi.epoch===epoch&&JSON.stringify(historyQuery())===JSON.stringify(q);
- adsHistoryUi.busy=true;renderAdsDashboard();let loaded=0,error='';
+ const controller=typeof AbortController==='function'?new AbortController():null;
+ adsHistoryUi.controller=controller;adsHistoryUi.cancelled=false;adsHistoryUi.busy=true;
+ $('ads-history-progress-bar').max=ids.length;$('ads-history-progress-bar').value=0;$('ads-history-progress-count').textContent='0 de '+ids.length;
+ renderAdsDashboard();let loaded=0,error='',latestBatch=null,salesUnavailable=0;const items=[];
  try{
   for(let i=0;i<ids.length;i+=2){
-   if(!active())break;$('ads-history-status').textContent='Consultando períodos: '+Math.min(i+2,ids.length)+' de '+ids.length+' anúncios…';
-   try{const batch=ids.slice(i,i+2),h=(await mlRequest('ads-history',{method:'POST',body:{...q,itemIds:batch,includeSales:false}})).history;
-    if(!active())break;if(!validAdsHistory(h)||h.sellerId!==seller||h.baseDate!==q.baseDate||h.bucketDays!==q.bucketDays||h.items.length!==batch.length||h.items.some(row=>!batch.includes(row.itemId)))throw Error('O comparativo veio incompleto ou não corresponde aos filtros.');
+   if(!active())break;$('ads-history-status').textContent='Consultando períodos: '+loaded+' de '+ids.length+' anúncios concluídos. O relatório anterior continua disponível.';
+   try{const batch=ids.slice(i,i+2),h=(await mlRequest('ads-history',{method:'POST',body:{...q,itemIds:batch,includeSales:false},signal:controller?.signal})).history;
+    if(!active())break;if(!validAdsHistory(h)||h.sellerId!==seller||h.baseDate!==q.baseDate||h.bucketDays!==q.bucketDays||h.items.length!==batch.length||new Set(h.items.map(row=>row.itemId)).size!==batch.length||h.items.some(row=>!batch.includes(row.itemId)))throw Error('O comparativo veio incompleto ou não corresponde aos filtros.');
     let salesFailure=null;for(const row of h.items){
      for(const a of row.periods){
-      if(!active())break;$('ads-history-status').textContent='Conferindo descontos e pagamentos: '+row.itemId+' · '+a.dateFrom+' a '+a.dateTo+'…';
+      if(!active())break;$('ads-history-status').textContent='Consultando períodos: '+loaded+' de '+ids.length+' anúncios concluídos. Conferindo vendas de '+row.itemId+'…';
       if(salesFailure){a.salesIssue=salesFailure;continue;}
-      try{a.sales=await fetchItemSalesPages(a,active);delete a.salesIssue;}catch(e){a.salesIssue=[401,403].includes(e.status)?'permission':'failed';if([401,403,429].includes(e.status))salesFailure=a.salesIssue;}
+      try{a.sales=await fetchItemSalesPages(a,active,controller?.signal);delete a.salesIssue;}catch(e){if(!active())break;a.salesIssue=[401,403].includes(e.status)?'permission':'failed';if([401,403,429].includes(e.status))salesFailure=a.salesIssue;}
      }
      delete row.total.sales;delete row.total.salesIssue;
      if(row.periods.every(a=>a.sales))row.total.sales=combineItemSales(row.periods.map(a=>a.sales));else row.total.salesIssue=row.periods.find(a=>a.salesIssue)?.salesIssue??'failed';
+     if(row.total.salesIssue)salesUnavailable++;
     }
     if(!active())break;if(!validAdsHistory(h))throw Error('O faturamento não conciliou com os períodos consultados.');
-    const prior=state.adsHistory,keep=validAdsHistory(prior)&&prior.sellerId===seller&&prior.baseDate===q.baseDate&&prior.bucketDays===q.bucketDays?prior.items.filter(row=>!batch.includes(row.itemId)):[];
-    state.adsHistory=copyAdsHistory({...h,items:[...keep,...h.items]});loaded+=h.items.length;persist();renderAdsHistory();
+    latestBatch=h;items.push(...h.items);loaded+=h.items.length;$('ads-history-progress-bar').value=loaded;$('ads-history-progress-count').textContent=loaded+' de '+ids.length;
+    $('ads-history-status').textContent='Consultando períodos: '+loaded+' de '+ids.length+' anúncios concluídos. O relatório anterior continua disponível.';
    }catch(e){error=e.message;break;}
   }
-  if(active())$('ads-history-status').textContent=loaded+' anúncio(s) atualizado(s). '+(error?'Consulta parcial: '+error+' As células sem consulta não foram preenchidas com zero.':'Valores consultados por período; os indicadores do total foram recalculados. Os filtros não alteram a precificação.');
- }finally{adsHistoryUi.busy=false;renderAdsDashboard();if(!active()&&mlConnection.connected)$('ads-history-status').textContent='Filtros alterados. Clique em Filtrar para consultar a nova seleção.';if(!mlConnection.connected)$('ads-history-status').textContent='Conecte a conta novamente para consultar os períodos.';}
+  if(active()&&error)$('ads-history-status').textContent='Consulta interrompida: '+error+' O relatório anterior foi preservado.';
+  else if(active()&&loaded===ids.length){
+   const currentIds=[...new Set(state.products.filter(p=>p.mercadoLivre?.sellerId===seller).map(p=>p.mercadoLivre.itemId))];
+   if(currentIds.length!==ids.length||ids.some(id=>!currentIds.includes(id)))throw Error('Os anúncios cadastrados mudaram durante a consulta.');
+   const keep=matches?old.items.filter(row=>!ids.includes(row.itemId)):[],report=copyAdsHistory({...latestBatch,items:[...keep,...items]});
+   if(!validAdsHistory(report))throw Error('O relatório completo não passou na validação.');
+   let next={...state,adsHistory:report,adsReports:[...(state.adsReports??[]).filter(r=>adsReportKey(r)!==adsReportKey(report)),report]};
+   next=globalThis.ConduzMlPolicy?.sanitizeLocal(next)??next;next={...next,...collectAdsArchives(next)};
+   localStorage.setItem(KEY,JSON.stringify(next));state=next;$('save-status').textContent='● Salvo neste navegador';
+   let syncNote='O relatório completo foi salvo; confira a sincronização da empresa.';
+   try{globalThis.ConduzCatalog?.onLocalChange();}catch{syncNote='O relatório foi salvo neste navegador, mas não foi possível iniciar a sincronização.';}
+   $('ads-history-status').textContent=loaded+' anúncio(s) atualizado(s). '+(salesUnavailable?salesUnavailable+' anúncio(s) sem faturamento completo; o TACOS permanece indisponível nesses casos. ':'')+syncNote;
+  }
+ }catch(e){if(active())$('ads-history-status').textContent='Não foi possível concluir ou salvar a consulta: '+e.message+' O relatório anterior foi preservado.';}
+ finally{const cancelled=adsHistoryUi.cancelled,message=$('ads-history-status').textContent;adsHistoryUi.controller=null;adsHistoryUi.busy=false;renderAdsDashboard();if(cancelled)$('ads-history-status').textContent='Consulta cancelada. O relatório anterior foi preservado.';else if(!active()&&mlConnection.connected)$('ads-history-status').textContent='Filtros ou conta alterados. O relatório anterior foi preservado.';else if(!mlConnection.connected)$('ads-history-status').textContent='Conecte a conta novamente. O relatório anterior foi preservado.';else $('ads-history-status').textContent=message;}
 }
+$('ads-history-cancel').onclick=()=>{if(!adsHistoryUi.busy)return;adsHistoryUi.cancelled=true;adsHistoryUi.epoch++;adsHistoryUi.controller?.abort();$('ads-history-cancel').disabled=true;$('ads-history-status').textContent='Cancelando consulta…';};
 $('ads-layout-periods').onclick=()=>adsSetLayout('periods');$('ads-layout-cards').onclick=()=>adsSetLayout('cards');
 $('ads-history-filter').onsubmit=e=>{e.preventDefault();refreshAdsHistory(true);};
 $('ads-saved-report').onchange=e=>{
@@ -1223,11 +1243,11 @@ async function refreshRegisteredAds(force=false){
  }finally{mlAdsBusy=false;$('ml-refresh-ads').disabled=false;}
 }
 $('ml-refresh-ads').onclick=()=>refreshRegisteredAds(true);
-async function mlRequest(action,{query={},method='GET',body}={}){
+async function mlRequest(action,{query={},method='GET',body,signal}={}){
  globalThis.ConduzMlPolicy?.checkWait(action);
  const params=new URLSearchParams(query),url='/api/ml/'+action+(params.size?'?'+params:'');
  const owner=action==='access'?mlConnection.account?.id:activeCatalogAccount??mlConnection.account?.id;
- const response=await fetch(url,{method,credentials:'same-origin',headers:{...(method==='POST'?{'X-Conduz-Action':'mercadolivre',...(body?{'Content-Type':'application/json'}:{})}:{}),...(!['status','connect'].includes(action)&&owner?{'X-Conduz-Account':String(owner)}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const response=await fetch(url,{method,credentials:'same-origin',headers:{...(method==='POST'?{'X-Conduz-Action':'mercadolivre',...(body?{'Content-Type':'application/json'}:{})}:{}),...(!['status','connect'].includes(action)&&owner?{'X-Conduz-Account':String(owner)}:{})},...(body?{body:JSON.stringify(body)}:{}),...(signal?{signal}:{})});
  let data;try{data=await response.json();}catch{throw Error('A conexão não está disponível neste endereço. Abra a versão publicada do painel.');}
  if(data.dataPolicy)globalThis.ConduzMlPolicy?.acceptPolicy(data.dataPolicy);
  if(!response.ok){globalThis.ConduzMlPolicy?.noteError({status:response.status,retryAfter:Number(response.headers.get('Retry-After')??0)});if(['INTEGRATION_ENDED','AUTHORIZATION_REVOKED','DATA_POLICY_CHANGED'].includes(data.error)){mlConnection.connected=false;globalThis.ConduzCatalog?.disconnect();renderMlConnection(data.message);}else if(data.error==='PANEL_ACCESS_REQUIRED'){mlConnection.accessGranted=false;globalThis.ConduzCatalog?.disconnect();renderMlConnection(data.message);}else if(data.error==='ACCOUNT_CHANGED'){globalThis.ConduzCatalog?.disconnect();mlConnection.connected=false;renderMlConnection(data.message);}else if(response.status===401){mlConnection.connected=false;renderMlConnection('A conexão expirou. Conecte a conta novamente.');$('ml-ads-status').textContent='Conecte a conta para atualizar Ads. Os valores anteriores foram preservados.';}throw Object.assign(Error(data.message??'Não foi possível acessar o Mercado Livre agora.'),{status:response.status,code:data.error,retryAfter:Number(response.headers.get('Retry-After')??0)});}return data;
