@@ -43,6 +43,7 @@ O painel ajuda a definir preços no Mercado Livre e na Shopee, comparar o lucro 
   - [Quando aparece “Anúncio encerrado”](#anuncio-encerrado)
   - [Anúncios desativados: ordem, visual e alinhamento](#anuncios-desativados)
 - [5. Entender preços, lucros e cores](#precos)
+  - [Nova disposição dos cartões de produtos](#disposicao-cartoes-produtos)
 - [6. Entender tarifas, impostos e frete](#tarifas)
 - [7. Montar e manter kits](#kits)
   - [Coluna mais larga de “Monte seu kit”](#montagem-kit-mais-larga)
@@ -730,15 +731,34 @@ Em **Meus produtos**, os produtos cujo anúncio vinculado do Mercado Livre estej
 
 - **Ordem da lista:** escolher outro critério ou inverter entre **↑ Crescente** e **↓ Decrescente** mantém esses anúncios no fim. A ordenação escolhida vale dentro de cada grupo. O **CSV** acompanha a lista filtrada e essa mesma ordem. Nos anúncios pendentes de cadastro, a prioridade também é aplicada antes de dividir os resultados em páginas.
 - **Aparência desativada:** o produto recebe fundo discreto, cartões acinzentados e menos destaque nos textos e valores. Um aviso abaixo do nome informa o estado, como **Anúncio pausado** ou **Anúncio encerrado**. Os botões **Editar** e **Excluir** continuam acessíveis; o visual acinzentado não bloqueia o cadastro nem representa uma nova classificação de lucro.
-- **Cartões alinhados:** **Ads (%)** e **ROAS** permanecem centralizados. O **investimento**, quando exibido, também fica centralizado, com margens laterais uniformes. Os avisos e os textos de **Dados de Product Ads** quebram em linhas dentro do cartão, inclusive ao expandir os detalhes.
+- **Cartões alinhados:** os resultados seguem a mesma disposição em linhas dos demais produtos. Avisos, **Ads (%)**, **ROAS** e, quando disponível, investimento e **Dados de Product Ads** continuam visíveis nos respectivos cartões.
 
-**No computador**, os cartões mantêm o padrão de alinhamento lado a lado. **No celular**, adaptam-se à largura da tela e ficam empilhados, preservando a centralização e a leitura dos textos sem cortes. Não é necessário ativar uma opção para obter esse comportamento.
+**No computador e no celular**, os cartões dos marketplaces ficam empilhados na ordem **ML Clássico**, **ML Premium** e **Shopee**. Em telas pequenas, os conteúdos se ajustam à largura disponível. Veja a [disposição dos cartões de produtos](#disposicao-cartoes-produtos).
 
 **Custos, margens e taxas cadastradas continuam preservados.** A posição e o visual do anúncio não alteram as automações de preços, frete, comissões, ACOS e ROAS. Consulte [quando aparece “Anúncio encerrado”](#anuncio-encerrado) para entender os avisos e a preservação dos dados após recarregar ou entrar novamente.
 
 <a id="precos"></a>
 
 ## 5. Entender preços, lucros e cores
+
+<a id="disposicao-cartoes-produtos"></a>
+
+### Nova disposição dos cartões de produtos
+
+Em **Meus produtos**, cada produto tem um cabeçalho com nome, categoria e, quando houver, o link do anúncio. **Custo**, **Peso** e **Margem desejada** aparecem junto dessas informações. Abaixo, os resultados ocupam cartões largos, um abaixo do outro, na ordem **ML Clássico**, **ML Premium** e **Shopee**.
+
+**No computador**, os dados de custo, peso e margem ficam à direita do nome. Em cada cartão, o preço aparece à esquerda; o lucro, o status e os indicadores de publicidade ficam na área à direita. O investimento e seu período aparecem quando há dados reais de Ads para aquela modalidade.
+
+**No celular**, os dados do produto se ajustam abaixo do nome e os três cartões continuam empilhados. Em telas mais estreitas, preço, lucro e indicadores de publicidade ficam centralizados; role a página para ver todos os marketplaces e detalhes.
+
+Para consultar as informações:
+
+1. Abra **Meus produtos** e localize o produto; se necessário, use a busca.
+2. Em cada cartão, confira o selo do marketplace, o **status**, o **preço de venda atual** ou **preço sugerido de venda** e **Lucros**, que apresenta o valor por venda em reais e o percentual sobre o preço. Quando aplicável, confira também a sugestão para a meta e a referência para 10%.
+3. Confira **Ads** e **ROAS**. No cartão da modalidade do anúncio com dados reais, o painel pode mostrar **ROAS real**, **Investido** e o período; abra **Dados de Product Ads** para ver a receita atribuída, o ACOS e os cliques disponíveis. Nos outros cenários, o ROAS exibido é uma referência calculada a partir do Ads cadastrado, não o desempenho real da campanha.
+4. Clique ou toque em **Ver custos e taxas** para expandir a composição: custo, imposto, comissão ou tarifa, frete e demais parcelas aplicáveis, incluindo Ads quando houver. Clique ou toque novamente para recolher. A origem e as condições das taxas também aparecem nos detalhes.
+
+Se o preço ou a cotação estiverem pendentes, o cartão apresenta um aviso de atualização em vez de inventar um resultado. Anúncios desativados mantêm o visual discreto e continuam no fim da lista. Abrir ou fechar os detalhes muda apenas a visualização; não altera os cadastros.
 
 ### Ler um cartão de marketplace
 
