@@ -1,7 +1,7 @@
 # Manual do usuário — Conduz Cobre
 
 **Painel de precificação, kits e Gestão de Ads**  
-Edição de **30/11/2026**, baseada nas funções disponíveis nesta versão.
+Edição de **02/12/2026**, baseada nas funções disponíveis nesta versão.
 
 [Abrir o painel](https://precificacaoconduz.conduz-cobre.workers.dev/) · [Página do projeto](README.md)
 
@@ -13,6 +13,7 @@ O painel ajuda a definir preços no Mercado Livre e na Shopee, comparar o lucro 
   - [Entrar, identificar-se e aceitar os documentos](#entrada-painel)
   - [Aceitar os termos e a privacidade lado a lado](#aceites-lado-a-lado)
   - [Acessar o catálogo compartilhado](#catalogo-compartilhado)
+  - [Consultar custos e margens em modo de leitura](#modo-leitura-custos-margens)
   - [Trocar de empresa com catálogos separados](#empresas-separadas)
   - [Entender os avisos de sincronização](#sincronizacao)
   - [Resolver conflitos de edição](#conflitos)
@@ -122,6 +123,28 @@ O indicador **Salvo neste navegador** confirma a gravação local. Com o catálo
 O painel usa a conexão existente com o Mercado Livre, sem uma senha própria. Cada navegador precisa ter uma sessão válida da conta autorizada. Esta versão registra apelido e função na sessão, mas não possui convites por e-mail, contas individuais independentes, permissões diferentes por funcionário nem auditoria de autoria de cada edição.
 
 **Navegador sem cadastros locais:** carrega a base compartilhada ao conectar. **Navegador que já tem produtos, kits ou dados de Ads:** pode pedir uma primeira associação antes de enviar ou substituir esses dados.
+
+<a id="modo-leitura-custos-margens"></a>
+
+### Consultar custos e margens em modo de leitura
+
+O [modo de leitura do painel](https://precificacaoconduz.conduz-cobre.workers.dev/?consulta=somente-leitura) mostra a versão do catálogo da empresa salva na nuvem. Ele permite pesquisar e ordenar os produtos sem editar cadastros. Durante essa consulta, o painel não sincroniza alterações nem executa as atualizações automáticas de anúncios, preços e Ads.
+
+**Antes de começar**, é necessário que a conta autorizada da empresa já esteja conectada e que a identificação e os aceites do painel estejam válidos no mesmo navegador. Se a consulta mostrar que é necessário entrar, abra o [painel normal](https://precificacaoconduz.conduz-cobre.workers.dev/), conclua a entrada e depois volte ao endereço de leitura. A entrada e o uso do painel normal podem executar as automações e a sincronização habituais; a proteção de leitura se aplica somente à aba aberta no endereço de consulta.
+
+**No computador:**
+
+1. Abra o [modo de leitura](https://precificacaoconduz.conduz-cobre.workers.dev/?consulta=somente-leitura) e aguarde, em **Catálogo da empresa**, a mensagem **Modo de leitura · versão ... do catálogo da empresa**.
+2. Em **Meus produtos**, pesquise pelo nome, categoria ou código do anúncio, como `MLB5498770124`. Confira o valor em **Custo** e a **Margem desejada**.
+3. Recarregue a página com o botão do navegador ou **Ctrl+R**. Espere novamente a mensagem do modo de leitura, pesquise o produto e confira os dois valores.
+
+**No celular:**
+
+1. Abra o mesmo [endereço de leitura](https://precificacaoconduz.conduz-cobre.workers.dev/?consulta=somente-leitura) no navegador em que a conta da empresa já está conectada.
+2. Aguarde a mensagem do modo de leitura, pesquise o produto em **Meus produtos** e confira **Custo** e **Margem desejada** no cartão.
+3. Use a opção **Recarregar** do navegador. Após a mensagem reaparecer, faça a busca novamente e confira os valores.
+
+A consulta apresenta dados já salvos na nuvem, não edições locais que ainda estejam aguardando sincronização. O número da versão ajuda a identificar a base carregada: ele pode mudar se outro funcionário salvar uma alteração. Se a versão mudar entre as conferências, verifique novamente os dados com a equipe. O modo de leitura não oferece edição, importação, exportação, acesso aos kits nem Gestão de Ads; ele não altera os cadastros. Para voltar a trabalhar, acesse o [painel normal](https://precificacaoconduz.conduz-cobre.workers.dev/), onde as automações e a sincronização voltam a funcionar.
 
 <a id="empresas-separadas"></a>
 
