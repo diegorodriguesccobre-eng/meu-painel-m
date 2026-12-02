@@ -1372,6 +1372,7 @@ async function initReadOnlyCatalog(){
   return originalFetch(input,options);
  };
  document.body.classList.add('read-only-mode');
+ $('read-only-manual').classList.remove('hidden');
  const style=document.createElement('style');style.textContent='.read-only-mode #app-sidebar,.read-only-mode #sidebar-toggle,.read-only-mode #ml-connection,.read-only-mode #backup,.read-only-mode #ml-pending-panel,.read-only-mode #add,.read-only-mode #import,.read-only-mode #pending-costs-open,.read-only-mode #export,.read-only-mode #cloud-sync,.read-only-mode #cloud-review,.read-only-mode .product-name button{display:none!important}.read-only-mode .shell{display:block}.read-only-mode #main-content{max-width:none}';document.head.append(style);
  document.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.id!=='sort-direction'){e.preventDefault();e.stopImmediatePropagation();}},true);
  document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation();},true);
@@ -1389,4 +1390,3 @@ async function initReadOnlyCatalog(){
   $('save-status').textContent='● Consulta somente de leitura';
  }catch(error){$('access-account').textContent='Consulta não iniciada: '+error.message;$('access-connect').disabled=true;$('access-proceed').disabled=true;}
 }
-

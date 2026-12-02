@@ -9,7 +9,7 @@ const boot = source.slice(source.indexOf('async function initReadOnlyCatalog(){'
 function fixture({ allowed = true, owner = '123' } = {}) {
  const requests = [], elements = new Map(), listeners = {}, data = { products: [{ cost: 31.05, margin: 20 }], owner };
  function element(id) {
-  if (!elements.has(id)) elements.set(id, { id, textContent: '', classList: { add(){}, remove(){} }, setAttribute(){}, inert: true });
+  if (!elements.has(id)) elements.set(id, { id, textContent: '', removedClasses: [], classList: { add(){}, remove(name){ elements.get(id).removedClasses.push(name); } }, setAttribute(){}, inert: true });
   return elements.get(id);
  }
  const context = vm.createContext({
@@ -36,10 +36,24 @@ test('consulta lê somente a conta autorizada e bloqueia gravações e outras AP
  assert.equal(f.context.state.products[0].cost, 31.05);
  assert.equal(f.context.state.products[0].margin, 20);
  assert.match(f.elements.get('cloud-catalog-status').textContent, /versão 8/);
+ assert.ok(f.elements.get('read-only-manual').removedClasses.includes('hidden'));
  await assert.rejects(f.context.fetch('/api/catalog', { method: 'PUT' }), /bloqueada/);
  await assert.rejects(f.context.fetch('/api/ml/ads', { method: 'POST' }), /bloqueada/);
  await assert.rejects(f.context.fetch('https://other.test/api/catalog'), /bloqueada/);
  assert.equal(f.requests.length, 2);
+});
+
+test('consulta permite o link do manual e continua bloqueando botões de alteração', async () => {
+ const f = fixture(); await f.context.initReadOnlyCatalog();
+ const dispatch = button => {
+  const result = { prevented: false, stopped: false };
+  f.listeners.click({ target: { closest: () => button }, preventDefault(){ result.prevented = true; }, stopImmediatePropagation(){ result.stopped = true; } });
+  return result;
+ };
+ assert.deepEqual(dispatch(null), { prevented: false, stopped: false });
+ assert.deepEqual(dispatch({ id: 'sort-direction' }), { prevented: false, stopped: false });
+ assert.deepEqual(dispatch({ id: 'add' }), { prevented: true, stopped: true });
+ assert.deepEqual(f.requests.map(r => r.input), ['/api/ml/status', '/api/catalog']);
 });
 
 test('consulta não expõe o catálogo sem autorização nem aceita dados de outra conta', async () => {
@@ -50,4 +64,3 @@ test('consulta não expõe o catálogo sem autorização nem aceita dados de out
  assert.equal(mismatch.context.state, null);
  assert.match(mismatch.elements.get('access-account').textContent, /não pôde ser validada/);
 });
-
