@@ -14,6 +14,7 @@ O painel ajuda a definir preços no Mercado Livre e na Shopee, comparar o lucro 
   - [Aceitar os termos e a privacidade lado a lado](#aceites-lado-a-lado)
   - [Acessar o catálogo compartilhado](#catalogo-compartilhado)
   - [Consultar custos e margens em modo de leitura](#modo-leitura-custos-margens)
+  - [Abrir o manual pelo modo de leitura](#manual-modo-leitura)
   - [Trocar de empresa com catálogos separados](#empresas-separadas)
   - [Entender os avisos de sincronização](#sincronizacao)
   - [Resolver conflitos de edição](#conflitos)
@@ -145,6 +146,14 @@ O [modo de leitura do painel](https://precificacaoconduz.conduz-cobre.workers.de
 3. Use a opção **Recarregar** do navegador. Após a mensagem reaparecer, faça a busca novamente e confira os valores.
 
 A consulta apresenta dados já salvos na nuvem, não edições locais que ainda estejam aguardando sincronização. O número da versão ajuda a identificar a base carregada: ele pode mudar se outro funcionário salvar uma alteração. Se a versão mudar entre as conferências, verifique novamente os dados com a equipe. O modo de leitura não oferece edição, importação, exportação, acesso aos kits nem Gestão de Ads; ele não altera os cadastros. Para voltar a trabalhar, acesse o [painel normal](https://precificacaoconduz.conduz-cobre.workers.dev/), onde as automações e a sincronização voltam a funcionar.
+
+<a id="manual-modo-leitura"></a>
+
+#### Abrir o manual pelo modo de leitura
+
+No computador ou no celular, abra o [modo de leitura](https://precificacaoconduz.conduz-cobre.workers.dev/?consulta=somente-leitura) e aguarde a mensagem **Modo de leitura · versão ... do catálogo da empresa**. No bloco **Catálogo da empresa**, clique ou toque em **Manual do usuário**. O manual abre no GitHub em uma nova aba; a aba da consulta continua aberta. Para voltar, selecione a aba do painel no navegador.
+
+Abrir o manual por esse botão não altera os cadastros nem inicia as atualizações automáticas de anúncios, preços ou Ads. A consulta continua usando a versão salva na nuvem. A entrada prévia exige sessão e aceites válidos; se for necessário abrir o painel normal para entrar, lembre-se de que ele pode executar as automações habituais antes de você retornar ao modo de leitura. Veja os [requisitos da consulta](#modo-leitura-custos-margens).
 
 <a id="empresas-separadas"></a>
 
