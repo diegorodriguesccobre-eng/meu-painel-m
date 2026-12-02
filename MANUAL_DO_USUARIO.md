@@ -309,6 +309,8 @@ O botão de recolher para somente ícones aparece apenas no modo de computador. 
 
 O atalho **Manual do usuário** fica disponível nas três telas, inclusive quando o menu do computador mostra somente ícones. Ele não exige conexão com o Mercado Livre. O documento abre no GitHub em uma nova aba e a aba do painel permanece aberta, com a tela e os campos em andamento. Ler o manual no GitHub exige internet.
 
+**Teste em 02/12/2026:** o clique no atalho foi verificado em uma cópia local isolada, com dados fictícios e banco temporário em memória, no computador e em uma tela de celular simulada. Nos dois testes, o manual atualizado abriu em uma nova aba e a aba do painel permaneceu aberta. O ambiente de teste não acessou nem alterou os cadastros reais.
+
 No celular, os produtos são apresentados em cartões. O cadastro compacto pode usar as abas **Produto**, **Anúncio**, **Mercado Livre** e **Shopee**. Na montagem de kits, telas menores usam **Montagem** e **Preços**. Alternar essas abas mantém os campos preenchidos. O botão **Ajuda** explica a tela em que você está.
 
 <a id="produtos"></a>
