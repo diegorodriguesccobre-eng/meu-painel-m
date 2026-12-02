@@ -3160,6 +3160,114 @@ legend {
   opacity: .72;
 }
 
+/* Cada produto reúne a identificação, os dados e os marketplaces em uma
+   coluna; as informações completas continuam acessíveis em cada cartão. */
+#produtos tbody tr[class] {
+  grid-template-columns: minmax(0, 1fr) minmax(175px, 220px);
+  grid-template-areas:
+    "nome custo"
+    "nome peso"
+    "nome margem"
+    "classico classico"
+    "premium premium"
+    "shopee shopee"
+    "resumo resumo";
+  gap: 8px 20px;
+  align-items: center;
+}
+
+#produtos td.product-name {
+  grid-area: nome;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 20px 0 0;
+  border-right: 1px solid var(--line);
+}
+
+#produtos .product-heading { width: 100%; }
+#produtos td[data-label="Custo"] { grid-area: custo; }
+#produtos td[data-label="Peso"] { grid-area: peso; }
+#produtos td[data-label="Margem desejada"] { grid-area: margem; }
+#produtos td.price-health:nth-child(5) { grid-area: classico; }
+#produtos td.price-health:nth-child(6) { grid-area: premium; }
+#produtos td.price-health:nth-child(7) { grid-area: shopee; }
+#produtos td.product-summary { grid-area: resumo; }
+
+#produtos td.price-health {
+  grid-column: auto;
+  padding: 0;
+  border: 0;
+}
+
+#produtos .sale-card {
+  height: auto;
+}
+
+#produtos .sale-main:not(.sale-main-pending) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "label lucro" "preco publicidade" "real real";
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 16px 16px;
+  text-align: left;
+}
+
+#produtos .sale-price-label { grid-area: label; margin: 0; }
+#produtos .sale-price { grid-area: preco; margin: 0; }
+#produtos .sale-profits { grid-area: lucro; justify-self: end; margin: 0; text-align: center; }
+#produtos .sale-main:not(.sale-main-pending) > .sale-advertising {
+  grid-area: publicidade;
+  justify-self: end;
+  margin: 0;
+}
+#produtos .sale-ads-real {
+  grid-area: real;
+  justify-self: stretch;
+  text-align: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  #produtos tbody tr[class] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "nome nome"
+      "custo peso"
+      "margem margem"
+      "classico classico"
+      "premium premium"
+      "shopee shopee"
+      "resumo resumo";
+    gap: 10px 12px;
+  }
+  #produtos td.product-name {
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #produtos td[data-label="Custo"], #produtos td[data-label="Peso"],
+  #produtos td[data-label="Margem desejada"] { grid-column: auto; }
+  #produtos td[data-label="Margem desejada"] { grid-column: 1 / -1; }
+  #produtos td.price-health { grid-column: 1 / -1; }
+}
+
+@media (max-width: 390px) {
+  #produtos .sale-main:not(.sale-main-pending) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "label" "preco" "lucro" "publicidade" "real";
+    text-align: center;
+  }
+  #produtos .sale-price { margin: 0 auto; }
+  #produtos .sale-profits,
+  #produtos .sale-main:not(.sale-main-pending) > .sale-advertising { justify-self: center; }
+  #produtos .sale-advertising { flex-wrap: wrap; }
+  #produtos .sale-advertising > span { padding: 0 6px; white-space: nowrap; }
+  #produtos .sale-footer .minimum strong { display: inline-block; white-space: nowrap; }
+}
+
 /* Publicidade consultada, estimativas, conciliações e histórico por períodos. */
 
 .sale-ads-real {
