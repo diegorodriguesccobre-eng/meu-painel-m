@@ -153,6 +153,8 @@ A consulta apresenta dados já salvos na nuvem, não edições locais que ainda 
 
 No computador ou no celular, abra o [modo de leitura](https://precificacaoconduz.conduz-cobre.workers.dev/?consulta=somente-leitura) e aguarde a mensagem **Modo de leitura · versão ... do catálogo da empresa**. No bloco **Catálogo da empresa**, clique ou toque em **Manual do usuário**. O manual abre no GitHub em uma nova aba; a aba da consulta continua aberta. Para voltar, selecione a aba do painel no navegador.
 
+Após recarregar o modo de leitura no computador ou no celular, aguarde novamente a mensagem **Modo de leitura · versão ... do catálogo da empresa**. O botão **Manual do usuário** continua disponível no bloco **Catálogo da empresa**: clique ou toque nele para abrir o manual atualizado em outra aba. Recarregar e abrir o manual nessa consulta não alteram os cadastros nem iniciam as atualizações automáticas.
+
 Abrir o manual por esse botão não altera os cadastros nem inicia as atualizações automáticas de anúncios, preços ou Ads. A consulta continua usando a versão salva na nuvem. A entrada prévia exige sessão e aceites válidos; se for necessário abrir o painel normal para entrar, lembre-se de que ele pode executar as automações habituais antes de você retornar ao modo de leitura. Veja os [requisitos da consulta](#modo-leitura-custos-margens).
 
 <a id="empresas-separadas"></a>
