@@ -59,6 +59,7 @@ O painel ajuda a definir preços no Mercado Livre e na Shopee, comparar o lucro 
   - [Exportar todos ao limpar a busca](#exportar-todos-produtos)
 - [9. Baixar e restaurar um backup](#backup)
 - [10. Usar a Gestão de Ads](#ads)
+  - [Acompanhar e cancelar a consulta por períodos](#progresso-cancelar-consulta-ads)
 - [11. Resolver dúvidas e avisos](#duvidas)
 - [12. Rotina sugerida](#rotina)
 - [13. Fontes e referências](#fontes)
@@ -1173,6 +1174,22 @@ O cenário multiplica o orçamento pelos dias e projeta receita, cliques e unida
 
 O painel consulta a API para dias encerrados dentro dos últimos 90 dias disponíveis. Por exemplo, data-base 15/11/2026 na visão semanal corresponde a 19–25/10, 26/10–01/11, 02–08/11 e 09–15/11. Quando esse intervalo sair da janela disponível, não poderá ser atualizado pela API, mas o relatório já salvo continuará disponível para leitura.
 
+<a id="progresso-cancelar-consulta-ads"></a>
+
+### Acompanhar e cancelar a consulta por períodos
+
+No computador e no celular, ao abrir **Gestão de Ads**, o comparativo pode iniciar uma consulta automática. Você também pode atualizar a consulta por **Filtrar** ou **Atualizar dados de Ads** na visão **Comparativo por períodos**.
+
+1. Enquanto a consulta estiver em andamento, acompanhe a barra **Progresso da consulta por períodos** e a quantidade concluída, por exemplo **2 de 4** anúncios. A mensagem também informa que o relatório anterior continua disponível.
+2. Para interromper, clique ou toque em **Cancelar consulta**, ao lado da barra. Aguarde a mensagem **Consulta cancelada. O relatório anterior foi preservado.** O botão aparece somente durante a consulta por períodos.
+3. O painel descarta os resultados parciais dessa consulta. Se já existia um relatório salvo para o período selecionado, ele continua disponível em **Relatórios salvos**. Se não existia relatório para aquele período, o cancelamento não cria um.
+4. Para tentar novamente, clique ou toque em **Filtrar** ou **Atualizar dados de Ads**. O novo relatório só substitui o anterior após a conclusão e validação de todos os anúncios consultados. Uma falha de rede ou ao salvar também preserva o relatório anterior.
+5. Depois de uma atualização concluída, confira a mensagem no bloco **Catálogo da empresa** e aguarde **Catálogo sincronizado com a empresa** para que o relatório salvo neste navegador seja compartilhado com os demais funcionários.
+
+O cancelamento se aplica à **consulta do comparativo por períodos**; outras atualizações automáticas do painel, como a consulta de Ads usada na precificação, seguem suas próprias regras. Uma requisição já enviada ao Mercado Livre pode ter sido processada antes do cancelamento.
+
+Se não houver permissão ou dados completos de vendas, o relatório de Ads ainda pode ser concluído com aviso de faturamento incompleto; nesses casos, o TACOS permanece indisponível. Isso não significa gasto zero.
+
 ### Relatórios e conciliações compartilhados
 
 Com o catálogo da empresa ativo, os comparativos por período, resumos do anunciante e conciliações também são guardados na nuvem. Dados existentes da conta autorizada são incorporados ao sincronizar; não é preciso exportar arquivos. Os dados de outras contas que estiverem no navegador permanecem locais.
@@ -1183,7 +1200,7 @@ Conciliações de anúncios ou períodos diferentes são combinadas. Se dois fun
 
 Os backups v19 incluem os relatórios arquivados, resumos e conciliações. Backups anteriores continuam aceitos e não apagam os arquivos de Ads já compartilhados. Se uma aba antiga pedir atualização, recarregue a página para usar a sincronização atual.
 
-SKU usa o identificador oficial disponibilizado pelo Mercado Livre. Se a API não informar SKU, use nome ou MLB. Consultas podem demorar conforme o número de anúncios e pedidos. Se forem interrompidas, resultados incompletos são identificados; as partes ausentes não viram zero.
+SKU usa o identificador oficial disponibilizado pelo Mercado Livre. Se a API não informar SKU, use nome ou MLB. Consultas podem demorar conforme o número de anúncios e pedidos. Uma consulta por períodos cancelada ou interrompida não substitui o relatório salvo por resultados parciais; veja como [acompanhar e cancelar a consulta](#progresso-cancelar-consulta-ads).
 
 Em **Azul por**, o padrão é lucro estimado em reais. Você pode escolher lucro conciliado ou a métrica selecionada. Com investimento selecionado como base de cor, azul forte significa maior gasto. As setas mostram aumento ou queda da métrica, sem classificar automaticamente isso como melhora.
 
